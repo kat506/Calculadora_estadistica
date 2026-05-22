@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabla de Contingencia</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+            onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });"></script>
+
+</head>
+<body>
+<div class="page-wrap">
+
+    <nav class="nav-bar">
+        <a href="/">🔢 Calculadora Estadística</a>
+        <a href="/dashboard">📊 Análisis de Corpus (Árboles, Bayes, Markov)</a>
+        <a href="/contingencia" class="active">📋 Tabla de Contingencia</a>
+    </nav>
+
+    <header>
+        <div class="logo-badge">
+            <span class="logo-dot"></span>
+            Módulo Básico
+        </div>
+        <h1>Tabla de Contingencia</h1>
+        <p>Construye tu tabla, los totales se calculan automáticamente y se generan preguntas de probabilidad</p>
+    </header>
+
+    <div class="panel math-panel">
+        <h4>📐 Teoría: Tablas de Contingencia e Independencia</h4>
+        <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:.5rem;">
+            Una tabla de contingencia bidimensional resume la relación entre dos variables categóricas.
+        </p>
+        <div class="procedure-box">
+            <div class="procedure-step">
+                <strong>Totales Marginales:</strong> Sumas por fila y por columna.
+                $$N_{i\cdot} = \sum_{j} N_{ij} \qquad N_{\cdot j} = \sum_{i} N_{ij} \qquad N = \sum_{i} \sum_{j} N_{ij}$$
+            </div>
+            <div class="procedure-step">
+                <strong>Frecuencias Esperadas (Asumiendo Independencia):</strong>
+                $$E_{ij} = \frac{N_{i\cdot} \cdot N_{\cdot j}}{N}$$
+            </div>
+            <div class="procedure-step">
+                <strong>Estadístico Chi-Cuadrado ($\chi^2$):</strong>
+                $$\chi^2 = \sum_{i} \sum_{j} \frac{(O_{ij} - E_{ij})^2}{E_{ij}}$$
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h3 style="margin-bottom:1.25rem;">Configurar Tabla</h3>
+
+        <div class="config-row">
+            <div class="form-group">
+                <label>Filas (2 – 5)</label>
+                <select id="cfg-rows" onchange="buildTable()">
+                    <option value="2">2</option>
+                    <option value="3" selected>3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Columnas (2 – 5)</label>
+                <select id="cfg-cols" onchange="buildTable()">
+                    <option value="2" selected>2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                </select>
+            </div>
+            <div class="form-group" style="flex:1; min-width:160px;">
+                <label>Variable filas</label>
+                <input type="text" id="var-row" value="Tipo" oninput="refreshLabels()"
+                    style="width:100%;padding:.65rem .75rem;background:rgba(15,23,42,.6);
+                    border:1px solid rgba(255,255,255,.1);border-radius:8px;
+                    color:var(--text-main);outline:none;font-family:inherit;">
+            </div>
+            <div class="form-group" style="flex:1; min-width:160px;">
+                <label>Variable columnas</label>
+                <input type="text" id="var-col" value="Categoría" oninput="refreshLabels()"
+                    style="width:100%;padding:.65rem .75rem;background:rgba(15,23,42,.6);
+                    border:1px solid rgba(255,255,255,.1);border-radius:8px;
+                    color:var(--text-main);outline:none;font-family:inherit;">
+            </div>
+        </div>
+
+        <!-- AUTO LOAD BUTTONS -->
+        <div style="margin:15px 0; display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn-submit" onclick="auto_loadContingency(0)" style="width:auto; padding:0.5rem 1rem;">
+                📥 Tabla 1: Origen vs Top15
+            </button>
+            <button class="btn-submit" onclick="auto_loadContingency(1)" style="width:auto; padding:0.5rem 1rem;">
+                📥 Tabla 2: Herramienta vs Frecuencia
+            </button>
+            <button class="btn-submit" onclick="auto_loadContingency(2)" style="width:auto; padding:0.5rem 1rem;">
+                📥 Tabla 3: Tipo vs Origen
+            </button>
+        </div>
+
+        <div style="overflow-x:auto;">
+            <table id="cont-table"></table>
+        </div>
+
+        <div style="margin-top:1.25rem; max-width:220px;">
+            <button onclick="generateQuestions()">📊 Generar preguntas</button>
+        </div>
+    </div>
+
+    <!-- Questions output -->
+    <div id="questions-section" style="display:none;">
+        <div class="panel">
+            <h3 style="margin-bottom:1.5rem;">Preguntas de Probabilidad</h3>
+            <div id="q-output"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/* ─── helpers ─────────────────────────────────────────────── */
+const R = () => parseInt(document.getElementById('cfg-rows').value);
+const C = () => parseInt(document.getElementById('cfg-cols').value);
+
+function cellVal(r, c) {
+    const el = document.getElementById(`v-${r}-${c}`);
+    return el ? (parseFloat(el.value) || 0) : 0;
+}
+function rowLabel(r) {
+    const el = document.getElementById(`rl-${r}`);
+    return el ? el.value.trim() || `Fila ${r+1}` : `Fila ${r+1}`;
+}
+function colLabel(c) {
+    const el = document.getElementById(`cl-${c}`);
+    return el ? el.value.trim() || `Col ${c+1}` : `Col ${c+1}`;
+}
+function fmt(n, dec=4) { return isNaN(n) ? '—' : parseFloat(n.toFixed(dec)); }
+
+/* ─── Build table ─────────────────────────────────────────── */
+function buildTable() {
+    const rows = R(), cols = C();
+    const tbl = document.getElementById('cont-table');
+
+    // Preserve existing values
+    const prevVals = {};
+    for (let r=0; r<10; r++) for (let c=0; c<10; c++) {
+        const el = document.getElementById(`v-${r}-${c}`);
+        if (el) prevVals[`${r}-${c}`] = el.value;
+    }
+    const prevRows = Array.from({length:10},(_,i)=>{ const e=document.getElementById(`rl-${i}`); return e?e.value:''; });
+    const prevCols = Array.from({length:10},(_,i)=>{ const e=document.getElementById(`cl-${i}`); return e?e.value:''; });
+
+    tbl.innerHTML = '';
+
+    // Header row
+    const head = tbl.insertRow();
+    const corner = head.insertCell();
+    corner.innerHTML = `<span style="color:var(--text-muted);font-size:.75rem;" id="corner-lbl"></span>`;
+    refreshCorner();
+
+    for (let c=0; c<cols; c++) {
+        const th = document.createElement('th');
+        th.innerHTML = `<input class="lbl-input" id="cl-${c}" value="${prevCols[c]||`Col ${c+1}`}" oninput="recalc()">`;
+        head.appendChild(th);
+    }
+    const thTot = document.createElement('th');
+    thTot.textContent = 'TOTAL';
+    head.appendChild(thTot);
+
+    // Data rows
+    for (let r=0; r<rows; r++) {
+        const tr = tbl.insertRow();
+        const rhTd = tr.insertCell();
+        rhTd.className = 'row-header';
+        rhTd.innerHTML = `<input class="lbl-input" id="rl-${r}" value="${prevRows[r]||`Fila ${r+1}`}" oninput="recalc()">`;
+
+        for (let c=0; c<cols; c++) {
+            const td = tr.insertCell();
+            const prev = prevVals[`${r}-${c}`] || '0';
+            td.innerHTML = `<input class="tbl-input" type="number" id="v-${r}-${c}" min="0" value="${prev}" oninput="recalc()">`;
+        }
+        const tdTot = tr.insertCell();
+        tdTot.className = 'total-cell';
+        tdTot.id = `rt-${r}`;
+        tdTot.textContent = '0';
+    }
+
+    // Total row
+    const totRow = tbl.insertRow();
+    const totLbl = totRow.insertCell();
+    totLbl.className = 'row-header total-cell';
+    totLbl.textContent = 'TOTAL';
+    for (let c=0; c<cols; c++) {
+        const td = totRow.insertCell();
+        td.className = 'total-cell';
+        td.id = `ct-${c}`;
+        td.textContent = '0';
+    }
+    const grand = totRow.insertCell();
+    grand.className = 'grand-total';
+    grand.id = 'grand-total';
+    grand.textContent = '0';
+
+    recalc();
+}
+
+function refreshCorner() {
+    const el = document.getElementById('corner-lbl');
+    if (el) el.textContent = document.getElementById('var-row')?.value + ' \\ ' + document.getElementById('var-col')?.value;
+}
+function refreshLabels() { refreshCorner(); }
+
+/* ─── Recalculate totals ──────────────────────────────────── */
+function recalc() {
+    const rows = R(), cols = C();
+    let grand = 0;
+    for (let r=0; r<rows; r++) {
+        let rowSum = 0;
+        for (let c=0; c<cols; c++) rowSum += cellVal(r,c);
+        const el = document.getElementById(`rt-${r}`);
+        if (el) el.textContent = rowSum;
+        grand += rowSum;
+    }
+    for (let c=0; c<cols; c++) {
+        let colSum = 0;
+        for (let r=0; r<rows; r++) colSum += cellVal(r,c);
+        const el = document.getElementById(`ct-${c}`);
+        if (el) el.textContent = colSum;
+    }
+    const ge = document.getElementById('grand-total');
+    if (ge) ge.textContent = grand;
+}
+
+/* ─── Generate probability questions ─────────────────────── */
+function generateQuestions() {
+    const rows = R(), cols = C();
+    const varR = document.getElementById('var-row').value.trim() || 'Fila';
+    const varC = document.getElementById('var-col').value.trim() || 'Columna';
+
+    const rLabels = Array.from({length:rows}, (_,r) => rowLabel(r));
+    const cLabels = Array.from({length:cols}, (_,c) => colLabel(c));
+    const vals = Array.from({length:rows}, (_,r) => Array.from({length:cols}, (_,c) => cellVal(r,c)));
+    const rowTotals = vals.map(row => row.reduce((a,b)=>a+b,0));
+    const colTotals = Array.from({length:cols}, (_,c) => vals.reduce((s,row)=>s+row[c],0));
+    const grand = rowTotals.reduce((a,b)=>a+b,0);
+
+    if (grand === 0) { alert('Ingresa valores en la tabla primero.'); return; }
+
+    const sections = [];
+
+    // 1. P(col | row)  → conditional given row
+    let q1 = [];
+    for (let r=0; r<rows; r++) {
+        for (let c=0; c<cols; c++) {
+            const p = rowTotals[r] > 0 ? vals[r][c] / rowTotals[r] : 0;
+            q1.push({
+                q: `¿Cuál es la probabilidad de que sea <b>${cLabels[c]}</b> dado que es <b>${rLabels[r]}</b>?`,
+                formula: `$$P(\\text{${cLabels[c]}} \\mid \\text{${rLabels[r]}}) = \\frac{${vals[r][c]}}{${rowTotals[r]}}$$`,
+                ans: fmt(p, 4)
+            });
+        }
+    }
+    sections.push({ title: `Probabilidades condicionales — dado ${varR}`, items: q1 });
+
+    // 2. P(row | col)  → conditional given column
+    let q2 = [];
+    for (let c=0; c<cols; c++) {
+        for (let r=0; r<rows; r++) {
+            const p = colTotals[c] > 0 ? vals[r][c] / colTotals[c] : 0;
+            q2.push({
+                q: `¿Cuál es la probabilidad de que sea <b>${rLabels[r]}</b> dado que es <b>${cLabels[c]}</b>?`,
+                formula: `$$P(\\text{${rLabels[r]}} \\mid \\text{${cLabels[c]}}) = \\frac{${vals[r][c]}}{${colTotals[c]}}$$`,
+                ans: fmt(p, 4)
+            });
+        }
+    }
+    sections.push({ title: `Probabilidades condicionales — dado ${varC}`, items: q2 });
+
+    // 3. Marginal P(row)
+    let q3 = rLabels.map((lbl, r) => ({
+        q: `¿Cuál es la probabilidad de que sea <b>${lbl}</b>?`,
+        formula: `$$P(\\text{${lbl}}) = \\frac{${rowTotals[r]}}{${grand}}$$`,
+        ans: fmt(rowTotals[r] / grand, 4)
+    }));
+    sections.push({ title: `Probabilidades marginales — ${varR}`, items: q3 });
+
+    // 4. Marginal P(col)
+    let q4 = cLabels.map((lbl, c) => ({
+        q: `¿Cuál es la probabilidad de que sea <b>${lbl}</b>?`,
+        formula: `$$P(\\text{${lbl}}) = \\frac{${colTotals[c]}}{${grand}}$$`,
+        ans: fmt(colTotals[c] / grand, 4)
+    }));
+    sections.push({ title: `Probabilidades marginales — ${varC}`, items: q4 });
+
+    // 5. Joint P(row ∩ col)
+    let q5 = [];
+    for (let r=0; r<rows; r++) for (let c=0; c<cols; c++) {
+        q5.push({
+            q: `¿Cuál es la probabilidad de que sea <b>${rLabels[r]}</b> y <b>${cLabels[c]}</b> al mismo tiempo?`,
+            formula: `$$P(\\text{${rLabels[r]}} \\cap \\text{${cLabels[c]}}) = \\frac{${vals[r][c]}}{${grand}}$$`,
+            ans: fmt(vals[r][c] / grand, 4)
+        });
+    }
+    sections.push({ title: 'Probabilidades conjuntas P(A ∩ B)', items: q5 });
+
+    // Render
+    const out = document.getElementById('q-output');
+    out.innerHTML = sections.map(sec => `
+        <div class="q-group">
+            <div class="q-group-title">${sec.title}</div>
+            ${sec.items.map(item => `
+                <div class="q-card">
+                    <div>
+                        <div class="q-text">${item.q}</div>
+                        <div class="q-formula">${item.formula}</div>
+                    </div>
+                    <div class="q-answer">${item.ans}</div>
+                </div>
+            `).join('')}
+        </div>
+    `).join('');
+
+    document.getElementById('questions-section').style.display = 'block';
+    
+    if (window.katex) {
+        renderMathInElement(out, {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false}
+            ]
+        });
+    }
+    
+    document.getElementById('questions-section').scrollIntoView({behavior:'smooth'});
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   AUTO MODE — Carga de tablas predefinidas desde corpus JSON
+═══════════════════════════════════════════════════════════════ */
+async function auto_loadContingency(tableIndex) {
+    try {
+        const res = await fetch('/static/data/auto_corpus.json');
+        const data = await res.json();
+        const table = data.contingency_tables[tableIndex];
+
+        document.getElementById('cfg-rows').value = table.rows.length;
+        document.getElementById('cfg-cols').value = table.cols.length;
+        document.getElementById('var-row').value = table.row_var;
+        document.getElementById('var-col').value = table.col_var;
+        buildTable();
+
+        table.rows.forEach((r, i) => {
+            const rl = document.getElementById(`rl-${i}`);
+            if (rl) rl.value = r;
+        });
+        table.cols.forEach((c, j) => {
+            const cl = document.getElementById(`cl-${j}`);
+            if (cl) cl.value = c;
+        });
+        table.values.forEach((row, i) => {
+            row.forEach((val, j) => {
+                const input = document.getElementById(`v-${i}-${j}`);
+                if (input) {
+                    input.value = val;
+                    input.dispatchEvent(new Event('input'));
+                }
+            });
+        });
+        recalc();
+    } catch (e) {
+        alert('Error al cargar tabla automática. Verifica auto_corpus.json');
+        console.error(e);
+    }
+}
+
+/* ─── Init ────────────────────────────────────────────────── */
+buildTable();
+</script>
+</body>
+</html>

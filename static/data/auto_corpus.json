@@ -1,0 +1,551 @@
+{
+  "top15_words": [
+    {
+      "palabra": "Quijote",
+      "freq_humano": 56,
+      "freq_Gemini": 83,
+      "freq_notebookLM": 87,
+      "freq_GLM": 147,
+      "freq_ia": 317,
+      "freq_total": 373
+    },
+    {
+      "palabra": "Don",
+      "freq_humano": 62,
+      "freq_Gemini": 84,
+      "freq_notebookLM": 84,
+      "freq_GLM": 142,
+      "freq_ia": 310,
+      "freq_total": 372
+    },
+    {
+      "palabra": "Cervantes",
+      "freq_humano": 19,
+      "freq_Gemini": 50,
+      "freq_notebookLM": 49,
+      "freq_GLM": 80,
+      "freq_ia": 179,
+      "freq_total": 198
+    },
+    {
+      "palabra": "Caballero",
+      "freq_humano": 40,
+      "freq_Gemini": 27,
+      "freq_notebookLM": 38,
+      "freq_GLM": 40,
+      "freq_ia": 105,
+      "freq_total": 145
+    },
+    {
+      "palabra": "Sancho",
+      "freq_humano": 10,
+      "freq_Gemini": 34,
+      "freq_notebookLM": 31,
+      "freq_GLM": 64,
+      "freq_ia": 129,
+      "freq_total": 139
+    },
+    {
+      "palabra": "Mundo",
+      "freq_humano": 13,
+      "freq_Gemini": 23,
+      "freq_notebookLM": 35,
+      "freq_GLM": 54,
+      "freq_ia": 112,
+      "freq_total": 125
+    },
+    {
+      "palabra": "Novela",
+      "freq_humano": 5,
+      "freq_Gemini": 36,
+      "freq_notebookLM": 28,
+      "freq_GLM": 43,
+      "freq_ia": 107,
+      "freq_total": 112
+    },
+    {
+      "palabra": "Hidalgo",
+      "freq_humano": 9,
+      "freq_Gemini": 31,
+      "freq_notebookLM": 55,
+      "freq_GLM": 13,
+      "freq_ia": 99,
+      "freq_total": 108
+    },
+    {
+      "palabra": "Realidad",
+      "freq_humano": 0,
+      "freq_Gemini": 29,
+      "freq_notebookLM": 30,
+      "freq_GLM": 48,
+      "freq_ia": 107,
+      "freq_total": 107
+    },
+    {
+      "palabra": "Mancha",
+      "freq_humano": 10,
+      "freq_Gemini": 38,
+      "freq_notebookLM": 26,
+      "freq_GLM": 26,
+      "freq_ia": 90,
+      "freq_total": 100
+    },
+    {
+      "palabra": "Ficción",
+      "freq_humano": 0,
+      "freq_Gemini": 25,
+      "freq_notebookLM": 19,
+      "freq_GLM": 46,
+      "freq_ia": 90,
+      "freq_total": 90
+    },
+    {
+      "palabra": "Obra",
+      "freq_humano": 5,
+      "freq_Gemini": 25,
+      "freq_notebookLM": 33,
+      "freq_GLM": 20,
+      "freq_ia": 78,
+      "freq_total": 83
+    },
+    {
+      "palabra": "Justicia",
+      "freq_humano": 0,
+      "freq_Gemini": 20,
+      "freq_notebookLM": 20,
+      "freq_GLM": 33,
+      "freq_ia": 73,
+      "freq_total": 73
+    },
+    {
+      "palabra": "Través",
+      "freq_humano": 0,
+      "freq_Gemini": 32,
+      "freq_notebookLM": 24,
+      "freq_GLM": 11,
+      "freq_ia": 67,
+      "freq_total": 67
+    },
+    {
+      "palabra": "Dulcinea",
+      "freq_humano": 4,
+      "freq_Gemini": 18,
+      "freq_notebookLM": 16,
+      "freq_GLM": 27,
+      "freq_ia": 61,
+      "freq_total": 65
+    }
+  ],
+  "tree": null,
+  "contingency_tables": [
+    {
+      "id": "T1",
+      "row_var": "Origen",
+      "col_var": "Top15",
+      "rows": [
+        "Humano",
+        "IA"
+      ],
+      "cols": [
+        "Si",
+        "No"
+      ],
+      "values": [
+        [
+          233,
+          5251
+        ],
+        [
+          1924,
+          17590
+        ]
+      ]
+    },
+    {
+      "id": "T2",
+      "row_var": "Herramienta",
+      "col_var": "Frecuencia",
+      "rows": [
+        "Gemini",
+        "ChatGLM",
+        "NoteBookLM"
+      ],
+      "cols": [
+        "Alta",
+        "Media",
+        "Baja"
+      ],
+      "values": [
+        [
+          220,
+          745,
+          6905
+        ],
+        [
+          306,
+          745,
+          6819
+        ],
+        [
+          276,
+          892,
+          6702
+        ]
+      ]
+    },
+    {
+      "id": "T3",
+      "row_var": "Tipo",
+      "col_var": "Origen",
+      "rows": [
+        "Funcional",
+        "Contenido"
+      ],
+      "cols": [
+        "Humano",
+        "IA"
+      ],
+      "values": [
+        [
+          2181,
+          5932
+        ],
+        [
+          3303,
+          0
+        ]
+      ]
+    }
+  ],
+  "bayes_probs": [
+    {
+      "id": "B1",
+      "target": "P(Gemini | IA)",
+      "formula": "P(IA|Gemini)*P(Gemini)/P(IA)",
+      "num": 0.2275,
+      "den": 0.7806,
+      "result": 0.2914
+    },
+    {
+      "id": "B2",
+      "target": "P(Top15_Si | Humano)",
+      "formula": "P(Humano|Top15_Si)*P(Top15_Si)/P(Humano)",
+      "num": 0.0093,
+      "den": 0.2194,
+      "result": 0.0425
+    },
+    {
+      "id": "B3",
+      "target": "P(ChatGLM | Frec_Alta)",
+      "formula": "P(Frec_Alta|ChatGLM)*P(ChatGLM)/P(Frec_Alta)",
+      "num": 0.1821,
+      "den": 0.58,
+      "result": 0.314
+    },
+    {
+      "id": "B4",
+      "target": "P(Humano | Funcional)",
+      "formula": "P(Funcional|Humano)*P(Humano)/P(Funcional)",
+      "num": 0.0872,
+      "den": 0.3245,
+      "result": 0.2688
+    },
+    {
+      "id": "B5",
+      "target": "P(NoteBookLM | Top15_No)",
+      "formula": "P(Top15_No|NoteBookLM)*P(NoteBookLM)/P(Top15_No)",
+      "num": 0.2501,
+      "den": 0.9137,
+      "result": 0.2737
+    },
+    {
+      "id": "B6",
+      "target": "P(IA | Frec_Baja)",
+      "formula": "P(Frec_Baja|IA)*P(IA)/P(Frec_Baja)",
+      "num": 0.1152,
+      "den": 0.1781,
+      "result": 0.647
+    }
+  ],
+  "markov": {
+    "states": [
+      "Humano",
+      "Gemini",
+      "NoteBookLM",
+      "ChatGLM"
+    ],
+    "matrix": [
+      [
+        0.3791,
+        0.2074,
+        0.2236,
+        0.1899
+      ],
+      [
+        0.2943,
+        0.2632,
+        0.2366,
+        0.206
+      ],
+      [
+        0.2958,
+        0.2239,
+        0.2527,
+        0.2276
+      ],
+      [
+        0.2881,
+        0.2107,
+        0.2465,
+        0.2547
+      ]
+    ],
+    "simulation": [
+      {
+        "step": 0,
+        "probs": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "step": 1,
+        "probs": [
+          0.3791,
+          0.2074,
+          0.2236,
+          0.1899
+        ]
+      },
+      {
+        "step": 2,
+        "probs": [
+          0.3256,
+          0.2233,
+          0.2371,
+          0.214
+        ]
+      },
+      {
+        "step": 3,
+        "probs": [
+          0.3209,
+          0.2245,
+          0.2383,
+          0.2163
+        ]
+      },
+      {
+        "step": 4,
+        "probs": [
+          0.3205,
+          0.2245,
+          0.2384,
+          0.2165
+        ]
+      },
+      {
+        "step": 5,
+        "probs": [
+          0.3205,
+          0.2246,
+          0.2384,
+          0.2165
+        ]
+      },
+      {
+        "step": 6,
+        "probs": [
+          0.3205,
+          0.2246,
+          0.2384,
+          0.2165
+        ]
+      },
+      {
+        "step": 7,
+        "probs": [
+          0.3205,
+          0.2246,
+          0.2384,
+          0.2165
+        ]
+      }
+    ],
+    "steady_state": [
+      0.3205,
+      0.2246,
+      0.2384,
+      0.2165
+    ]
+  },
+  "bn_data": {
+    "description": "Red Bayesiana de 3 capas: Origen -> Fuentes -> Uso (A/A-bar) -> OrigenFinal (IA/H)",
+    "source_totals": {
+      "F1": 5484,
+      "F2": 5687,
+      "F3": 6827,
+      "F4": 7000
+    },
+    "layers": [
+      {
+        "id": "estado0",
+        "label": "Estado 0: Fuentes de informacion",
+        "nodes": [
+          {
+            "id": "F1",
+            "label": "F1: Humano\n(libro)",
+            "marginal": 0.2194
+          },
+          {
+            "id": "F2",
+            "label": "F2: Gemini",
+            "marginal": 0.2275
+          },
+          {
+            "id": "F3",
+            "label": "F3: NoteBookLM",
+            "marginal": 0.2731
+          },
+          {
+            "id": "F4",
+            "label": "F4: ChatGLM",
+            "marginal": 0.28
+          }
+        ]
+      },
+      {
+        "id": "estado1",
+        "label": "Estado 1: Frecuencia (Top15)",
+        "nodes": [
+          {
+            "id": "A",
+            "label": "A\n(Top15 Si)",
+            "cpt": {
+              "given": [
+                "F1",
+                "F2",
+                "F3",
+                "F4"
+              ],
+              "description": "P(A | Fi) = proporcion de tokens de la fuente Fi que estan en el Top 15 global",
+              "values": {
+                "F1": 0.0425,
+                "F2": 0.0976,
+                "F3": 0.0842,
+                "F4": 0.1134
+              }
+            }
+          },
+          {
+            "id": "Abar",
+            "label": "Ā\n(Top15 No)",
+            "cpt": {
+              "given": [
+                "F1",
+                "F2",
+                "F3",
+                "F4"
+              ],
+              "description": "P(A-bar | Fi) = 1 - P(A | Fi)",
+              "values": {
+                "F1": 0.9575,
+                "F2": 0.9024,
+                "F3": 0.9158,
+                "F4": 0.8866
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "estado2",
+        "label": "Estado 2: Origen del token",
+        "nodes": [
+          {
+            "id": "IA",
+            "label": "IA",
+            "cpt": {
+              "given": [
+                "A",
+                "Abar"
+              ],
+              "description": "P(IA | Top15) = proporcion de tokens generados por IA dado el estado de frecuencia",
+              "values": {
+                "A": 0.892,
+                "Abar": 0.7701
+              }
+            }
+          },
+          {
+            "id": "H",
+            "label": "H\n(Humano)",
+            "cpt": {
+              "given": [
+                "A",
+                "Abar"
+              ],
+              "description": "P(Humano | Top15) = proporcion de tokens humanos dado el estado de frecuencia",
+              "values": {
+                "A": 0.108,
+                "Abar": 0.2299
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "F1",
+        "to": "A"
+      },
+      {
+        "from": "F1",
+        "to": "Abar"
+      },
+      {
+        "from": "F2",
+        "to": "A"
+      },
+      {
+        "from": "F2",
+        "to": "Abar"
+      },
+      {
+        "from": "F3",
+        "to": "A"
+      },
+      {
+        "from": "F3",
+        "to": "Abar"
+      },
+      {
+        "from": "F4",
+        "to": "A"
+      },
+      {
+        "from": "F4",
+        "to": "Abar"
+      },
+      {
+        "from": "A",
+        "to": "IA"
+      },
+      {
+        "from": "A",
+        "to": "H"
+      },
+      {
+        "from": "Abar",
+        "to": "IA"
+      },
+      {
+        "from": "Abar",
+        "to": "H"
+      }
+    ]
+  }
+}

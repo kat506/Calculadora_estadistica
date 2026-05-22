@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flujo Principal — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
+            onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });"></script>
+
+</head>
+<body>
+<div class="page-wrap">
+
+    <nav class="nav-bar">
+        <a href="/">🔢 Calculadora Estadística</a>
+        <a href="/dashboard" class="active">📊 Análisis de Corpus (Árboles, Bayes, Markov)</a>
+        <a href="/contingencia">📋 Tabla de Contingencia</a>
+    </nav>
+
+    <header>
+        <div class="logo-badge">
+            <span class="logo-dot"></span>
+            Módulo Avanzado
+        </div>
+        <h1>Análisis Probabilístico de Corpus</h1>
+        <p>Flujo de dependencia integrado: Árboles de Probabilidad ➔ Red Bayesiana ➔ Cadenas de Markov</p>
+    </header>
+    
+    <div class="selector-box">
+        <div style="flex:1;">
+            <h3 style="margin-bottom:0.5rem; color:#60a5fa; font-size:1.1rem;">Punto de Partida: Selección de Palabra</h3>
+            <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:0.5rem;">
+                Selecciona una de las 15 palabras más frecuentes para propagar su análisis a lo largo de todo el flujo.
+            </p>
+            <select id="selectWord" onchange="onWordSelect()" style="padding:10px 14px; background:rgba(15,23,42,.8); border:1px solid #60a5fa; border-radius:8px; color:#fff; font-weight:600; font-size:1rem; min-width:260px; cursor:pointer;">
+                <option value="-1">-- Selecciona una palabra para comenzar --</option>
+            </select>
+        </div>
+        <div id="wordStatsBox" class="stats-badge" style="display:none; text-align:right;">
+            <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.25rem;">Estadísticas Generales</div>
+            <div id="wordStats"></div>
+        </div>
+    </div>
+
+    <!-- MAIN FLOW CONTAINER -->
+    <div class="flow-container" id="mainFlow" style="opacity: 0.5; pointer-events: none;">
+        
+        <div id="overlayMask" class="global-overlay">
+            <h2 style="color:#60a5fa; margin-bottom:0.5rem;">Esperando selección...</h2>
+            <p style="color:var(--text-muted); max-width:400px;">Por favor, selecciona una palabra en el menú superior para desbloquear y calcular todo el flujo probabilístico.</p>
+        </div>
+
+        <!-- ================= PASO 1: ARBOLES ================= -->
+        <div>
+            <div class="flow-step">Paso 1</div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-top:0.25rem; margin-bottom: 1rem; border-bottom: 2px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem;">
+                <h2 style="color: #60a5fa; margin: 0;">🌳 Árbol de Probabilidad</h2>
+                <button onclick="document.getElementById('tree-explanation').classList.toggle('visible')" style="background: rgba(96,165,250,0.15); border: 1px solid rgba(96,165,250,0.4); color: #60a5fa; padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s;">💡 Ver explicación</button>
+            </div>
+            
+            <div id="tree-explanation" class="math-board" style="margin-bottom: 1rem; padding: 1.25rem;">
+                <strong style="color: #60a5fa; display: block; margin-bottom: 0.5rem;">¿Qué significa este gráfico?</strong>
+                <p style="color: #cbd5e1; font-size: 0.9rem; line-height: 1.5; margin-bottom: 0.5rem;">Este árbol muestra el proceso paso a paso de cómo se genera la palabra seleccionada.</p>
+                <ul style="color: #94a3b8; font-size: 0.85rem; padding-left: 1.5rem; line-height: 1.5;">
+                    <li>El <strong>primer nivel</strong> indica la probabilidad general de que el texto provenga de un Humano o de una IA.</li>
+                    <li>El <strong>segundo nivel</strong> desglosa qué modelo específico de IA generó el texto.</li>
+                    <li>Las <strong>líneas y recuadros</strong> muestran la probabilidad condicional de tomar cada ruta.</li>
+                </ul>
+            </div>
+            
+            <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:1rem;">
+                Modela el proceso generativo paso a paso. Muestra la probabilidad marginal de cada fuente y la probabilidad condicional de que utilicen la palabra seleccionada.
+            </p>
+            
+            <div id="tree-canvas" style="margin-bottom:1.5rem;"><svg id="tree-svg" height="480"></svg></div>
+            
+            <div class="res-table-wrap panel" style="margin-bottom:0; overflow-x:auto;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom:1rem;">
+                    <h3 style="margin: 0;">Rutas y Probabilidades Conjuntas</h3>
+                    <button onclick="document.getElementById('routes-explanation').classList.toggle('visible')" style="background: rgba(96,165,250,0.15); border: 1px solid rgba(96,165,250,0.4); color: #60a5fa; padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s;">💡 Ver explicación</button>
+                </div>
+
+                <div id="routes-explanation" class="math-board" style="margin-bottom: 1rem; padding: 1.25rem;">
+                    <strong style="color: #60a5fa; display: block; margin-bottom: 0.5rem;">¿Qué significa esta tabla?</strong>
+                    <ul style="color: #94a3b8; font-size: 0.85rem; padding-left: 1.5rem; line-height: 1.5;">
+                        <li>Muestra todas las combinaciones posibles de origen para la palabra seleccionada.</li>
+                        <li>La <strong>Probabilidad Conjunta (Intersección)</strong> es el resultado final de multiplicar las probabilidades a lo largo del camino del árbol.</li>
+                        <li>Responde a la pregunta: <em>"De todas las palabras en el texto, ¿qué porcentaje exacto corresponde a esta palabra escrita por X herramienta?"</em>.</li>
+                    </ul>
+                </div>
+                <table>
+                    <thead id="res-thead"></thead>
+                    <tbody id="res-tbody"></tbody>
+                </table>
+            </div>
+
+            <!-- ÁRBOL — MATH BOARD TOGGLE -->
+            <div class="math-toggle-bar" onclick="toggleMathBoard('tree-board','tree-toggle')">
+                <div class="math-toggle-label">
+                    <span class="math-toggle-icon">📐</span>
+                    Ver desglose de cálculos &mdash; Regla de la Multiplicación (Probabilidad Conjunta)
+                </div>
+                <label class="toggle-pill" onclick="event.stopPropagation()">
+                    <input type="checkbox" id="tree-toggle" onchange="toggleMathBoard('tree-board','tree-toggle')">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="math-board" id="tree-board"></div>
+        </div>
+
+        <!-- ================= PASO 2: RED BAYESIANA ================= -->
+        <div>
+            <div class="flow-step">Paso 2</div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-top:0.25rem; margin-bottom: 1rem; border-bottom: 2px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem;">
+                <h2 style="color: #60a5fa; margin: 0;">🔗 Red Bayesiana y Teorema de Bayes</h2>
+                <button onclick="document.getElementById('dag-explanation').classList.toggle('visible')" style="background: rgba(96,165,250,0.15); border: 1px solid rgba(96,165,250,0.4); color: #60a5fa; padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s;">💡 Ver explicación</button>
+            </div>
+
+            <div id="dag-explanation" class="math-board" style="margin-bottom: 1rem; padding: 1.25rem;">
+                <strong style="color: #60a5fa; display: block; margin-bottom: 0.5rem;">¿Qué significa este Grafo (DAG)?</strong>
+                <p style="color: #cbd5e1; font-size: 0.9rem; line-height: 1.5; margin-bottom: 0.5rem;">Es una Red Bayesiana que modela las relaciones de causa-efecto en el corpus.</p>
+                <ul style="color: #94a3b8; font-size: 0.85rem; padding-left: 1.5rem; line-height: 1.5;">
+                    <li>Las <strong>flechas</strong> indican dependencia: saber la fuente cambia la probabilidad de que se use la palabra seleccionada.</li>
+                    <li>Esta red permite viajar "hacia atrás" en el tiempo: si observamos un efecto (el uso de la palabra), podemos usar la red para diagnosticar la causa más probable (la fuente generadora).</li>
+                </ul>
+            </div>
+
+            <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:1rem;">
+                Representación del conocimiento mediante un Grafo Acíclico Dirigido (DAG). Permite realizar inferencia hacia atrás (diagnóstico) calculando las probabilidades condicionales actualizadas por la evidencia empírica de la palabra seleccionada.
+            </p>
+
+            <div id="dag-panel" style="margin-bottom:1.5rem;">
+                <div id="dag-svg"><svg id="dag-canvas" width="100%" height="460"></svg></div>
+            </div>
+
+            <div class="markov-grid" style="margin-bottom:0;">
+                <div class="panel" style="margin:0;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom:1rem;">
+                        <h3 style="margin: 0;">Tablas de Probabilidad Condicional (CPT)</h3>
+                        <button onclick="document.getElementById('cpt-explanation').classList.toggle('visible')" style="background: rgba(96,165,250,0.15); border: 1px solid rgba(96,165,250,0.4); color: #60a5fa; padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s;">💡 Ver</button>
+                    </div>
+                    <div id="cpt-explanation" class="math-board" style="margin-bottom: 1rem; padding: 1.25rem;">
+                        <strong style="color: #60a5fa; display: block; margin-bottom: 0.5rem;">¿Qué son las CPT?</strong>
+                        <p style="color: #94a3b8; font-size: 0.85rem; line-height: 1.5; margin: 0;">Muestran las "reglas matemáticas" internas de cada nodo del grafo. Por ejemplo, en la Capa 1: Si sabemos de qué fuente viene el texto, nos da la probabilidad exacta de que usen esta palabra (A).</p>
+                    </div>
+                    <div id="cpt-container"></div>
+                </div>
+                <div class="panel" style="margin:0;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom:1rem;">
+                        <h3 style="margin: 0;">Inferencia (Regla de Bayes)</h3>
+                        <button onclick="document.getElementById('inference-explanation').classList.toggle('visible')" style="background: rgba(96,165,250,0.15); border: 1px solid rgba(96,165,250,0.4); color: #60a5fa; padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s;">💡 Ver</button>
+                    </div>
+                    <div id="inference-explanation" class="math-board" style="margin-bottom: 1rem; padding: 1.25rem;">
+                        <strong style="color: #60a5fa; display: block; margin-bottom: 0.5rem;">¿Qué son estos resultados?</strong>
+                        <p style="color: #94a3b8; font-size: 0.85rem; line-height: 1.5; margin: 0;">Es el diagnóstico final. Usando el Teorema de Bayes "viajamos hacia atrás": sabiendo que la palabra fue escrita (consecuencia), calculamos matemáticamente quién fue el autor más probable (causa).</p>
+                    </div>
+                    <div id="inference-container"></div>
+                </div>
+            </div>
+
+            <!-- BAYES — MATH BOARD TOGGLE -->
+            <div class="math-toggle-bar" onclick="toggleMathBoard('bayes-board','bayes-toggle')">
+                <div class="math-toggle-label">
+                    <span class="math-toggle-icon">📐</span>
+                    Ver desglose de cálculos &mdash; Probabilidad Total + Teorema de Bayes
+                </div>
+                <label class="toggle-pill" onclick="event.stopPropagation()">
+                    <input type="checkbox" id="bayes-toggle" onchange="toggleMathBoard('bayes-board','bayes-toggle')">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="math-board" id="bayes-board"></div>
+        </div>
+
+        <!-- ================= PASO 3: CADENAS DE MARKOV ================= -->
+        <div>
+            <div class="flow-step">Paso 3</div>
+            <h2 class="section-header" style="margin-top:0.25rem;">🔄 Cadenas de Markov (Transiciones Generales)</h2>
+            <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:1rem;">
+                Basado en el corpus completo, este modelo predice los cambios de estado (Fuente generadora) en el tiempo, asumiendo la propiedad de Markov. <i>Nota: Este modelo refleja el comportamiento macro del lenguaje y no es exclusivo de una palabra.</i>
+            </p>
+
+            <div class="panel" style="margin-bottom:1.5rem;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom:1rem;">
+                    <h3 style="margin: 0;">Matriz de Transición (P)</h3>
+                    <button onclick="document.getElementById('matrix-explanation').classList.toggle('visible')" style="background: rgba(96,165,250,0.15); border: 1px solid rgba(96,165,250,0.4); color: #60a5fa; padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s;">
+                        💡 Ver explicación
+                    </button>
+                </div>
+                
+                <div id="matrix-explanation" class="math-board" style="margin-bottom: 1rem; padding: 1.25rem;">
+                    <strong style="color: #60a5fa; display: block; margin-bottom: 0.5rem;">¿Qué significa este cuadro?</strong>
+                    <p style="color: #cbd5e1; font-size: 0.9rem; line-height: 1.5; margin-bottom: 0.5rem;">
+                        Esta tabla muestra las <strong>probabilidades de cambiar de una fuente a otra</strong> a medida que avanzamos en el texto palabra por palabra. 
+                    </p>
+                    <ul style="color: #94a3b8; font-size: 0.85rem; padding-left: 1.5rem; line-height: 1.5;">
+                        <li>Las <strong>filas</strong> (a la izquierda) representan el origen de la palabra actual.</li>
+                        <li>Las <strong>columnas</strong> (arriba) representan el origen de la <em>siguiente</em> palabra.</li>
+                        <li>Las <strong>celdas azules en diagonal</strong> muestran la probabilidad de que la fuente se mantenga (por ejemplo, si Humano escribió una palabra, qué probabilidad hay de que la siguiente también sea de Humano).</li>
+                    </ul>
+                    <p style="color: #94a3b8; font-size: 0.85rem; font-style: italic; margin-top: 0.5rem;">Ejemplo: Si miras la fila "Humano" y la columna "Gemini", el número te dice la probabilidad de que después de una palabra escrita por un Humano, la siguiente sea generada por Gemini.</p>
+                </div>
+
+                <div id="matrix-container" style="overflow-x:auto;"></div>
+            </div>
+
+            <div class="markov-grid">
+                <div class="panel" style="margin:0;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom:1rem;">
+                        <h3 style="margin: 0;">Grafo de Estados</h3>
+                        <button onclick="document.getElementById('graph-explanation').classList.toggle('visible')" style="background: rgba(96,165,250,0.15); border: 1px solid rgba(96,165,250,0.4); color: #60a5fa; padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s;">💡 Ver</button>
+                    </div>
+                    <div id="graph-explanation" class="math-board" style="margin-bottom: 1rem; padding: 1.25rem;">
+                        <strong style="color: #60a5fa; display: block; margin-bottom: 0.5rem;">¿Qué es este grafo?</strong>
+                        <p style="color: #94a3b8; font-size: 0.85rem; line-height: 1.5; margin: 0;">Es el mapa visual de la Matriz de Transición. Los círculos son las fuentes y las flechas indican hacia dónde es más probable que cambie el autor de la siguiente palabra.</p>
+                    </div>
+                    <div class="mk-graph"><svg id="mk-svg" width="100%" height="280"></svg></div>
+                </div>
+                <div class="panel" style="margin:0;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom:1rem;">
+                        <h3 style="margin: 0;">Distribución Estacionaria (π)</h3>
+                        <button onclick="document.getElementById('steady-explanation').classList.toggle('visible')" style="background: rgba(96,165,250,0.15); border: 1px solid rgba(96,165,250,0.4); color: #60a5fa; padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s;">💡 Ver</button>
+                    </div>
+                    <div id="steady-explanation" class="math-board" style="margin-bottom: 1rem; padding: 1.25rem;">
+                        <strong style="color: #60a5fa; display: block; margin-bottom: 0.5rem;">¿Qué es el estado estacionario?</strong>
+                        <p style="color: #94a3b8; font-size: 0.85rem; line-height: 1.5; margin: 0;">Muestra el punto de equilibrio a largo plazo. Si dejamos que el texto se genere infinitamente siguiendo estos saltos, estos porcentajes son la proporción final de palabras de cada fuente.</p>
+                    </div>
+                    <div id="steady-container"></div>
+                </div>
+            </div>
+            
+            <div class="panel" style="margin-top:1.5rem; margin-bottom:0;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom:1rem;">
+                    <h3 style="margin: 0;">Simulación (Pasos 0 a 7)</h3>
+                    <button onclick="document.getElementById('sim-explanation').classList.toggle('visible')" style="background: rgba(96,165,250,0.15); border: 1px solid rgba(96,165,250,0.4); color: #60a5fa; padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s;">💡 Ver explicación</button>
+                </div>
+                <div id="sim-explanation" class="math-board" style="margin-bottom: 1rem; padding: 1.25rem;">
+                    <strong style="color: #60a5fa; display: block; margin-bottom: 0.5rem;">¿Qué muestra esta simulación?</strong>
+                    <ul style="color: #94a3b8; font-size: 0.85rem; padding-left: 1.5rem; line-height: 1.5;">
+                        <li>Muestra la evolución del texto paso a paso (palabra por palabra).</li>
+                        <li>Empezamos en el Paso 0 asumiendo 100% de certeza que un "Humano" escribió la palabra (1.0).</li>
+                        <li>A medida que avanzan los pasos de tiempo, la probabilidad de quién escribe la siguiente palabra se dispersa hacia las IAs siguiendo las reglas de la matriz de transición.</li>
+                    </ul>
+                </div>
+                <div id="sim-container" style="overflow-x:auto;"></div>
+            </div>
+
+            <!-- MARKOV — MATH BOARD TOGGLE -->
+            <div class="math-toggle-bar" onclick="toggleMathBoard('markov-board','markov-toggle')">
+                <div class="math-toggle-label">
+                    <span class="math-toggle-icon">📐</span>
+                    Ver desglose de cálculos &mdash; Multiplicación Matricial v &middot; P y Distribución Estacionaria
+                </div>
+                <label class="toggle-pill" onclick="event.stopPropagation()">
+                    <input type="checkbox" id="markov-toggle" onchange="toggleMathBoard('markov-board','markov-toggle')">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="math-board" id="markov-board"></div>
+        </div>
+        
+    </div>
+
+</div>
+
+<script>
+/* ==========================================================================
+   STATE & DATA
+   ========================================================================== */
+let globalData = null;
+const DEPTH_LABELS = ['Origen', 'Sub-rama', 'Sub-sub-rama'];
+const DEPTH_COLORS = ['#3b82f6', '#8b5cf6', '#10b981'];
+
+async function initDashboard() {
+    try {
+        const res = await fetch('/static/data/auto_corpus.json');
+        globalData = await res.json();
+
+        // 1. Setup word selector
+        const select = document.getElementById('selectWord');
+        globalData.top15_words.forEach((w, i) => {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = `${w.palabra} (${w.freq_total} usos)`;
+            select.appendChild(opt);
+        });
+
+        // 2. Setup Bayes deep clones for restore
+        const bnData = globalData.bn_data;
+        bnData._originals = {
+            marginals: bnData.layers[0].nodes.map(n => n.marginal),
+            cpt_L1_A:    {...bnData.layers[1].nodes[0].cpt.values},
+            cpt_L1_Abar: {...bnData.layers[1].nodes[1].cpt.values},
+            cpt_L2_IA:   {...bnData.layers[2].nodes[0].cpt.values},
+            cpt_L2_H:    {...bnData.layers[2].nodes[1].cpt.values}
+        };
+
+        // 3. Render Markov (global, independent of word selection)
+        renderMarkov();
+
+    } catch (e) {
+        console.error("Error loading data:", e);
+        alert('Error al cargar auto_corpus.json');
+    }
+}
+
+function onWordSelect() {
+    const idx = parseInt(document.getElementById('selectWord').value);
+    const flow = document.getElementById('mainFlow');
+    const mask = document.getElementById('overlayMask');
+    const statsBox = document.getElementById('wordStatsBox');
+    
+    if (idx === -1) {
+        flow.style.opacity = '0.5';
+        flow.style.pointerEvents = 'none';
+        mask.style.display = 'flex';
+        statsBox.style.display = 'none';
+        return;
+    }
+    
+    // Unlock UI
+    flow.style.opacity = '1';
+    flow.style.pointerEvents = 'auto';
+    mask.style.display = 'none';
+    statsBox.style.display = 'block';
+
+    const wordObj = globalData.top15_words[idx];
+    
+    // Stats header
+    document.getElementById('wordStats').innerHTML = `
+        <span style="color:#34d399; font-weight:700;">Humano: ${wordObj.freq_humano}</span> &nbsp;|&nbsp; 
+        <span style="color:#60a5fa; font-weight:700;">Gemini: ${wordObj.freq_Gemini}</span> &nbsp;|&nbsp; 
+        <span style="color:#a78bfa; font-weight:700;">NoteBookLM: ${wordObj.freq_notebookLM}</span> &nbsp;|&nbsp; 
+        <span style="color:#f472b6; font-weight:700;">ChatGLM: ${wordObj.freq_GLM}</span>
+    `;
+
+    // Flow Step 1
+    renderProbabilityTree(wordObj);
+    
+    // Flow Step 2
+    updateBayesDataForWord(wordObj);
+    renderBayesDAG();
+    renderBayesCPTs();
+    renderBayesInference();
+
+    // Refresh any open math boards with new word data
+    if (document.getElementById('tree-toggle').checked)  buildTreeMathBoard(wordObj);
+    if (document.getElementById('bayes-toggle').checked) buildBayesMathBoard();
+}
+
+/* ==========================================================================
+   PASO 1: ÁRBOL DE PROBABILIDAD (IMPROVED DATA VIZ)
+   ========================================================================== */
+function countLeaves(node) {
+    if (!node.subs || !node.subs.length) return 1;
+    return node.subs.reduce((s,c) => s + countLeaves(c), 0);
+}
+
+function assignYPositions(nodes, svgH, startFrac, endFrac) {
+    const totalLeaves = nodes.reduce((s,n)=>s+countLeaves(n),0);
+    let offsetFrac = startFrac;
+    nodes.forEach(node => {
+        const lv = countLeaves(node);
+        const fracSpan = (endFrac - startFrac) * (lv / totalLeaves);
+        node._y = (offsetFrac + fracSpan/2) * svgH;
+        if (node.subs && node.subs.length) assignYPositions(node.subs, svgH, offsetFrac, offsetFrac + fracSpan);
+        offsetFrac += fracSpan;
+    });
+}
+
+function fmtP(n) { return isNaN(n) ? '?' : parseFloat(n.toFixed(4)).toString(); }
+
+function renderProbabilityTree(w) {
+    const total = w.freq_total;
+    const iaTotal = w.freq_Gemini + w.freq_notebookLM + w.freq_GLM;
+    
+    // Define tree structure based on word
+    const tree = [
+        { label: 'Humano', prob: parseFloat((w.freq_humano / total).toFixed(4)), subs: [] },
+        {
+            label: 'IA',
+            prob: parseFloat((iaTotal / total).toFixed(4)),
+            subs: [
+                { label: 'ChatGLM',    prob: parseFloat(((w.freq_GLM / iaTotal) || 0).toFixed(4)),        subs: [] },
+                { label: 'NoteBookLM', prob: parseFloat(((w.freq_notebookLM / iaTotal) || 0).toFixed(4)), subs: [] },
+                { label: 'Gemini',     prob: parseFloat(((w.freq_Gemini / iaTotal) || 0).toFixed(4)),     subs: [] }
+            ]
+        }
+    ];
+
+    const svgH = 480;
+    assignYPositions(tree, svgH, 0.1, 0.9);
+    
+    // DRAW SVG
+    const svg = document.getElementById('tree-svg');
+    const canvas = document.getElementById('tree-canvas');
+    const svgW = Math.max(700, canvas.clientWidth - 4);
+    
+    svg.setAttribute('width', svgW);
+    svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+    svg.innerHTML = '';
+    const ns = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs, txt) {
+        const e = document.createElementNS(ns, tag);
+        Object.entries(attrs).forEach(([k,v]) => e.setAttribute(k,v));
+        if (txt !== undefined) e.textContent = txt;
+        return e;
+    }
+
+    const colXs = [0.08, 0.40, 0.75].map(p => Math.round(p * svgW));
+    const ROOT_X = colXs[0], rootY = svgH / 2;
+
+    // Enhanced badges for better legibility
+    function probBadge(x, y, txt, color) {
+        const g = document.createElementNS(ns,'g');
+        const tw = txt.length * 8 + 16;
+        g.appendChild(el('rect', { x: x - tw/2, y: y - 14, width: tw, height: 28, rx: 6, fill: 'rgba(15,23,42,0.95)', stroke: color, 'stroke-width': 2 }));
+        g.appendChild(el('text', { x: x, y: y + 4, fill: '#fff', 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700 }, txt));
+        return g;
+    }
+    
+    function jointBadge(x, y, txt) {
+        const g = document.createElementNS(ns,'g');
+        const tw = txt.length * 8 + 20;
+        g.appendChild(el('rect', { x: x + 5, y: y - 14, width: tw, height: 28, rx: 6, fill: 'rgba(16,185,129,0.15)', stroke: '#34d399', 'stroke-width': 2 }));
+        g.appendChild(el('text', { x: x + 15, y: y + 4, fill: '#6ee7b7', 'text-anchor': 'start', 'font-size': 13, 'font-weight': 700 }, txt));
+        return g;
+    }
+
+    // Root Node
+    svg.appendChild(el('circle', { cx: ROOT_X, cy: rootY, r: 18, fill: '#1e3a8a', stroke: '#3b82f6', 'stroke-width': 3 }));
+    svg.appendChild(el('text', { x: ROOT_X, y: rootY - 28, fill: '#e2e8f0', 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700 }, `Inicio (${total})`));
+
+    function drawNodes(nodes, parentX, parentY, depthIdx, accProb) {
+        const col = DEPTH_COLORS[depthIdx % 3];
+        const nx = colXs[depthIdx + 1];
+        if (!nx) return;
+
+        nodes.forEach(node => {
+            const ny = node._y;
+            // Draw thick line
+            svg.appendChild(el('line', { x1: parentX + 18, y1: parentY, x2: nx - 18, y2: ny, stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round' }));
+            
+            // Draw probability badge on edge
+            const midX = Math.round((parentX + nx) / 2);
+            const midY = Math.round((parentY + ny) / 2);
+            svg.appendChild(probBadge(midX, midY, fmtP(node.prob), col));
+
+            // Draw Node
+            const isLeaf = !node.subs || !node.subs.length;
+            svg.appendChild(el('circle', { cx: nx, cy: ny, r: isLeaf ? 14 : 18, fill: '#0f172a', stroke: col, 'stroke-width': 3 }));
+            
+            // Node Label
+            svg.appendChild(el('text', { x: nx, y: ny + (isLeaf ? 26 : 30), fill: '#f8fafc', 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600 }, node.label));
+
+            if (isLeaf) {
+                const joint = accProb * node.prob;
+                svg.appendChild(jointBadge(nx + 15, ny, `P = ${fmtP(joint)}`));
+            } else {
+                drawNodes(node.subs, nx, ny, depthIdx + 1, accProb * node.prob);
+            }
+        });
+    }
+    drawNodes(tree, ROOT_X, rootY, 0, 1);
+
+    // Build Results Table
+    const thead = document.getElementById('res-thead');
+    const tbody = document.getElementById('res-tbody');
+    
+    function collectPaths(node, path) {
+        const cur = [...path, node];
+        if (!node.subs || !node.subs.length) return [cur];
+        return node.subs.flatMap(s => collectPaths(s, cur));
+    }
+    const paths = tree.flatMap(n => collectPaths(n, []));
+    const maxLen = Math.max(...paths.map(p => p.length));
+    
+    let headHtml = '<tr><th>Camino</th><th>Ruta Completa</th>';
+    for(let d=0; d<maxLen; d++) headHtml += `<th>Probabilidad ${DEPTH_LABELS[d]}</th>`;
+    headHtml += '<th>Prob. Conjunta (Intersección)</th></tr>';
+    thead.innerHTML = headHtml;
+
+    let bodyHtml = '';
+    paths.forEach((path, idx) => {
+        const joint = path.reduce((p,n)=>p*n.prob, 1);
+        bodyHtml += `<tr><td><span class="pill pill-blue">Camino ${idx+1}</span></td>`;
+        bodyHtml += `<td style="font-weight:600; color:#e2e8f0;">${path.map(n=>n.label).join(' → ')}</td>`;
+        path.forEach(n => bodyHtml += `<td><span style="color:#cbd5e1">${fmtP(n.prob)}</span></td>`);
+        for(let i=path.length; i<maxLen; i++) bodyHtml += `<td><span style="color:var(--text-muted)">—</span></td>`;
+        bodyHtml += `<td><span class="pill pill-green">${fmtP(joint)}</span></td></tr>`;
+    });
+    tbody.innerHTML = bodyHtml;
+}
+
+/* ==========================================================================
+   PASO 2: RED BAYESIANA (IMPROVED DATA VIZ)
+   ========================================================================== */
+function updateBayesDataForWord(word) {
+    const bnData = globalData.bn_data;
+    const L1 = bnData.layers[1];
+    const L2 = bnData.layers[2];
+    const srcTotals = bnData.source_totals;
+    
+    const total = word.freq_total;
+    const iaTotal = word.freq_Gemini + word.freq_notebookLM + word.freq_GLM;
+    
+    // P(A|Fi) = freq de la palabra en fuente / total de palabras en la fuente
+    const pA_F1 = parseFloat((word.freq_humano / srcTotals.F1).toFixed(4));
+    const pA_F2 = parseFloat((word.freq_Gemini / srcTotals.F2).toFixed(4));
+    const pA_F3 = parseFloat((word.freq_notebookLM / srcTotals.F3).toFixed(4));
+    const pA_F4 = parseFloat((word.freq_GLM / srcTotals.F4).toFixed(4));
+
+    // Capa 0 no cambia porque es la P(Fuente) en todo el corpus
+    const M0 = bnData.layers[0].nodes;
+    
+    // Capa 1: A = "Palabra en Top15" 
+    L1.nodes[0].cpt.values = {F1: pA_F1, F2: pA_F2, F3: pA_F3, F4: pA_F4};
+    L1.nodes[1].cpt.values = {
+        F1: parseFloat((1-pA_F1).toFixed(4)), F2: parseFloat((1-pA_F2).toFixed(4)),
+        F3: parseFloat((1-pA_F3).toFixed(4)), F4: parseFloat((1-pA_F4).toFixed(4))
+    };
+
+    // Capa 2: IA/H (Distribución condicionada)
+    const pIA = parseFloat((iaTotal / total).toFixed(4));
+    const pH  = parseFloat((word.freq_humano / total).toFixed(4));
+    L2.nodes[0].cpt.values = {A: pIA, Abar: pIA};
+    L2.nodes[1].cpt.values = {A: pH,  Abar: pH};
+}
+
+function renderBayesDAG() {
+    const bnData = globalData.bn_data;
+    const svg = document.getElementById('dag-canvas');
+    const ns = 'http://www.w3.org/2000/svg';
+    const W = 900, H = 460;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = '';
+
+    const L0 = bnData.layers[0], L1 = bnData.layers[1], L2 = bnData.layers[2];
+    const marginX = 60, marginY = 50;
+    const usableW = W - 2 * marginX;
+    
+    // Distancias X de capas
+    const layerX = [marginX + 60, marginX + usableW * 0.40, marginX + usableW * 0.75];
+    const colors = {
+        'F1': {stroke:'#10b981', fill:'rgba(16,185,129,0.15)'},
+        'F2': {stroke:'#3b82f6', fill:'rgba(59,130,246,0.15)'},
+        'F3': {stroke:'#8b5cf6', fill:'rgba(139,92,246,0.15)'},
+        'F4': {stroke:'#ec4899', fill:'rgba(236,72,153,0.15)'},
+        'A':   {stroke:'#f59e0b', fill:'rgba(245,158,11,0.2)'},
+        'Abar':{stroke:'#64748b', fill:'rgba(100,116,139,0.2)'},
+        'IA':  {stroke:'#3b82f6', fill:'rgba(59,130,246,0.2)'},
+        'H':   {stroke:'#10b981', fill:'rgba(16,185,129,0.2)'}
+    };
+
+    const nodePos = {};
+    function spreadNodes(layerNodes, cx, topY, bottomY) {
+        const n = layerNodes.length;
+        const spacing = n > 1 ? (bottomY - topY) / (n - 1) : 0;
+        layerNodes.forEach((node, i) => {
+            nodePos[node.id] = { x: cx, y: topY + i * spacing, node: node };
+        });
+    }
+    spreadNodes(L0.nodes, layerX[0], marginY + 20, H - marginY - 20);
+    spreadNodes(L1.nodes, layerX[1], marginY + 80, H - marginY - 80);
+    spreadNodes(L2.nodes, layerX[2], marginY + 120, H - marginY - 120);
+
+    // Origin node
+    const originX = marginX - 20, originY = H/2;
+    nodePos['Origen'] = { x: originX, y: originY };
+    
+    // Defs arrow
+    const defs = document.createElementNS(ns, 'defs');
+    defs.innerHTML = '<marker id="dag-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker>';
+    svg.appendChild(defs);
+
+    // Draw Edges
+    L0.nodes.forEach(n => drawEdge(originX, originY, nodePos[n.id].x, nodePos[n.id].y, null));
+    
+    bnData.edges.forEach(e => {
+        const from = nodePos[e.from], to = nodePos[e.to];
+        if (!from || !to) return;
+        const edgeNode = L1.nodes.find(n => n.id === e.to) || L2.nodes.find(n => n.id === e.to);
+        const val = edgeNode && edgeNode.cpt ? edgeNode.cpt.values[e.from] : null;
+        let label = val !== null && val !== undefined ? (val * 100).toFixed(1) + '%' : null;
+        drawEdge(from.x, from.y, to.x, to.y, label, val);
+    });
+
+    function drawEdge(x1, y1, x2, y2, label, val) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        const padFrom = 36, padTo = 40; // Increased padding for bigger nodes
+        const ex1 = x1 + (dx/dist)*padFrom, ey1 = y1 + (dy/dist)*padFrom;
+        const ex2 = x2 - (dx/dist)*padTo, ey2 = y2 - (dy/dist)*padTo;
+
+        const line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', ex1); line.setAttribute('y1', ey1);
+        line.setAttribute('x2', ex2); line.setAttribute('y2', ey2);
+        
+        // Thicker edge based on probability weight if available
+        let sw = '2';
+        let op = '0.7';
+        if (val !== undefined && val !== null) {
+            sw = val > 0.5 ? '3' : '1.5';
+            op = val > 0.1 ? '0.9' : '0.4';
+        }
+        
+        line.setAttribute('stroke', '#94a3b8');
+        line.setAttribute('stroke-width', sw);
+        line.setAttribute('opacity', op);
+        line.setAttribute('marker-end', 'url(#dag-arrow)');
+        svg.appendChild(line);
+
+        if (label) {
+            const mx = (x1 + x2)/2, my = (y1 + y2)/2 - 8;
+            
+            // Badge background for text
+            const tw = label.length * 7;
+            const br = document.createElementNS(ns, 'rect');
+            br.setAttribute('x', mx - tw/2 - 2); br.setAttribute('y', my - 10);
+            br.setAttribute('width', tw + 4); br.setAttribute('height', 14);
+            br.setAttribute('fill', 'rgba(15,23,42,0.9)');
+            br.setAttribute('rx', 3);
+            svg.appendChild(br);
+
+            const t = document.createElementNS(ns, 'text');
+            t.setAttribute('x', mx); t.setAttribute('y', my + 2);
+            t.setAttribute('text-anchor', 'middle');
+            t.setAttribute('font-size', '10');
+            t.setAttribute('font-weight', '700');
+            t.setAttribute('fill', '#cbd5e1');
+            t.textContent = label;
+            svg.appendChild(t);
+        }
+    }
+
+    // Draw Nodes (Bigger and clearer)
+    function drawNode(id, labelLines, clr, extra) {
+        const pos = nodePos[id];
+        if (!pos) return;
+        
+        // Background node glow
+        const glow = document.createElementNS(ns, 'circle');
+        glow.setAttribute('cx', pos.x); glow.setAttribute('cy', pos.y);
+        glow.setAttribute('r', 36);
+        glow.setAttribute('fill', clr.fill);
+        glow.setAttribute('opacity', '0.5');
+        svg.appendChild(glow);
+
+        const circ = document.createElementNS(ns, 'circle');
+        circ.setAttribute('cx', pos.x); circ.setAttribute('cy', pos.y);
+        circ.setAttribute('r', 32);
+        circ.setAttribute('fill', 'rgba(15,23,42,0.9)');
+        circ.setAttribute('stroke', clr.stroke);
+        circ.setAttribute('stroke-width', '3');
+        svg.appendChild(circ);
+
+        labelLines.forEach((line, i) => {
+            const txt = document.createElementNS(ns, 'text');
+            txt.setAttribute('x', pos.x);
+            txt.setAttribute('y', pos.y + (i - (labelLines.length-1)/2) * 16 + 2); // Centered
+            txt.setAttribute('text-anchor', 'middle');
+            txt.setAttribute('font-size', i === 0 ? '14' : '11');
+            txt.setAttribute('font-weight', i === 0 ? '700' : '500');
+            txt.setAttribute('fill', i === 0 ? '#f8fafc' : '#94a3b8');
+            txt.textContent = line;
+            svg.appendChild(txt);
+        });
+
+        if (extra) {
+            // Pill below node
+            const ew = extra.length * 6.5 + 10;
+            const er = document.createElementNS(ns, 'rect');
+            er.setAttribute('x', pos.x - ew/2);
+            er.setAttribute('y', pos.y + 36);
+            er.setAttribute('width', ew); er.setAttribute('height', 18);
+            er.setAttribute('fill', clr.stroke); er.setAttribute('rx', 9);
+            er.setAttribute('opacity', '0.2');
+            svg.appendChild(er);
+
+            const et = document.createElementNS(ns, 'text');
+            et.setAttribute('x', pos.x);
+            et.setAttribute('y', pos.y + 49);
+            et.setAttribute('text-anchor', 'middle');
+            et.setAttribute('font-size', '11');
+            et.setAttribute('font-weight', '700');
+            et.setAttribute('fill', clr.stroke);
+            et.textContent = extra;
+            svg.appendChild(et);
+        }
+    }
+
+    L0.nodes.forEach(n => {
+        drawNode(n.id, [n.id.split(':')[0], n.label.split('\n')[1]||''], colors[n.id], `${(n.marginal*100).toFixed(1)}%`);
+    });
+    L1.nodes.forEach(n => {
+        drawNode(n.id, n.label.split('\n'), colors[n.id], null);
+    });
+    L2.nodes.forEach(n => {
+        drawNode(n.id, [n.id], colors[n.id], null);
+    });
+    
+    // Draw Origen
+    const circO = document.createElementNS(ns, 'circle');
+    circO.setAttribute('cx', originX); circO.setAttribute('cy', originY);
+    circO.setAttribute('r', 18); circO.setAttribute('fill', 'rgba(255,255,255,.05)');
+    circO.setAttribute('stroke', '#475569'); circO.setAttribute('stroke-width', '2');
+    svg.appendChild(circO);
+    const txtO = document.createElementNS(ns, 'text');
+    txtO.setAttribute('x', originX); txtO.setAttribute('y', originY + 5);
+    txtO.setAttribute('text-anchor', 'middle'); txtO.setAttribute('font-size', '14');
+    txtO.setAttribute('font-weight', '700'); txtO.setAttribute('fill', '#94a3b8');
+    txtO.textContent = 'O';
+    svg.appendChild(txtO);
+}
+
+function renderBayesCPTs() {
+    const container = document.getElementById('cpt-container');
+    container.innerHTML = '';
+    const bnData = globalData.bn_data;
+    const L1 = bnData.layers[1], L2 = bnData.layers[2];
+
+    // CPT 1
+    const card1 = document.createElement('div');
+    card1.className = 'node-card';
+    card1.innerHTML = '<h4 style="color:#f59e0b; font-size:1rem; margin-bottom:0.5rem;">Capa 1: P(Uso Palabra | Fuente)</h4>' +
+        '<p style="color:var(--text-muted);font-size:.8rem;margin-bottom:1rem;">Probabilidad de que la fuente haya emitido la palabra seleccionada (A) o cualquier otra (Ā).</p>';
+    
+    let html1 = '<table class="cpt-table"><thead><tr><th>Fuente (Fi)</th><th>P(A | Fi)</th><th>P(Ā | Fi)</th></tr></thead><tbody>';
+    Object.keys(L1.nodes[0].cpt.values).forEach(fi => {
+        const pA = L1.nodes[0].cpt.values[fi];
+        const pAbar = L1.nodes[1].cpt.values[fi];
+        html1 += `<tr><td class="src-col">${fi}</td>
+                  <td><span class="${pA>=0.1?'prob-mid':'prob-low'}">${pA.toFixed(4)} <small style="color:#64748b;">(${(pA*100).toFixed(1)}%)</small></span></td>
+                  <td><span class="${pAbar>=0.9?'prob-high':'prob-mid'}">${pAbar.toFixed(4)}</span></td></tr>`;
+    });
+    html1 += '</tbody></table>';
+    card1.innerHTML += html1;
+    container.appendChild(card1);
+
+    // CPT 2
+    const card2 = document.createElement('div');
+    card2.className = 'node-card';
+    card2.style.marginTop = '1.5rem';
+    card2.innerHTML = '<h4 style="color:#60a5fa; font-size:1rem; margin-bottom:0.5rem;">Capa 2: P(Origen Real | Uso)</h4>' +
+        '<p style="color:var(--text-muted);font-size:.8rem;margin-bottom:1rem;">Distribución subyacente del token basado en si es la palabra (A) o el resto (Ā).</p>';
+    
+    let html2 = '<table class="cpt-table"><thead><tr><th>Estado (Uso)</th><th>P(IA | ·)</th><th>P(H | ·)</th></tr></thead><tbody>';
+    html2 += `<tr><td class="src-col">A (Es la palabra)</td>
+              <td><span class="prob-high">${L2.nodes[0].cpt.values['A'].toFixed(4)} <small style="color:#64748b;">(${(L2.nodes[0].cpt.values['A']*100).toFixed(1)}%)</small></span></td>
+              <td><span class="prob-low">${L2.nodes[1].cpt.values['A'].toFixed(4)}</span></td></tr>`;
+    html2 += `<tr><td class="src-col">Ā (Otra palabra)</td>
+              <td><span class="prob-high">${L2.nodes[0].cpt.values['Abar'].toFixed(4)}</span></td>
+              <td><span class="prob-low">${L2.nodes[1].cpt.values['Abar'].toFixed(4)}</span></td></tr></tbody></table>`;
+    card2.innerHTML += html2;
+    container.appendChild(card2);
+}
+
+function renderBayesInference() {
+    const container = document.getElementById('inference-container');
+    container.innerHTML = '';
+    const bnData = globalData.bn_data;
+    const L0 = bnData.layers[0], L1 = bnData.layers[1], L2 = bnData.layers[2];
+    
+    const pA_given = L1.nodes[0].cpt.values;
+    const pIA_given = L2.nodes[0].cpt.values;
+    
+    // Prob marginal P(A)
+    const pA_total = L0.nodes.reduce((s, n) => s + pA_given[n.id] * n.marginal, 0);
+    
+    // P(F1=Humano | A) 
+    const pHumano_given_A = (pA_given['F1'] * L0.nodes[0].marginal) / pA_total;
+    
+    // P(IA | A) (known from CPT, but verified)
+    const pIA_given_A = pIA_given['A'];
+
+    const queries = [
+        {
+            title: 'Diagnóstico 1: Probabilidad de Humano dada la palabra',
+            desc: `Si vemos esta palabra en el texto (Evidencia $A$), ¿cuál es la probabilidad de que el texto sea Humano ($F1$)?
+                   $$P(F1 \\mid A) = \\frac{P(A \\mid F1) \\cdot P(F1)}{P(A)}$$
+                   $$= \\frac{${pA_given['F1'].toFixed(4)} \\cdot ${L0.nodes[0].marginal.toFixed(4)}}{${pA_total.toFixed(4)}} = ${pHumano_given_A.toFixed(4)}$$`,
+            result: pHumano_given_A
+        },
+        {
+            title: 'Diagnóstico 2: Probabilidad general de IA dada la palabra',
+            desc: `Evaluando directamente desde el nodo final, si aparece la palabra ($A$), la probabilidad de que el origen real sea Inteligencia Artificial es:
+                   $$P(IA \\mid A) = ${pIA_given_A.toFixed(4)}$$`,
+            result: pIA_given_A
+        }
+    ];
+
+    queries.forEach(q => {
+        const card = document.createElement('div');
+        card.className = 'inference-card';
+        const pct = (q.result * 100).toFixed(1);
+        card.innerHTML = `
+            <strong style="color:#e2e8f0; font-size:1rem;">${q.title}</strong>
+            <div style="margin:1rem 0; font-size:0.9rem; color:var(--text-muted);">${q.desc}</div>
+            <div class="result">= ${q.result.toFixed(4)} <span style="font-size:0.9rem; font-weight:500; color:#cbd5e1;">(${pct}%)</span></div>
+        `;
+        container.appendChild(card);
+    });
+
+    if (window.katex) {
+        renderMathInElement(container, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });
+    }
+}
+
+/* ==========================================================================
+   PASO 3: CADENAS DE MARKOV (GLOBAL - FIXED VIZ)
+   ========================================================================== */
+function renderMarkov() {
+    const mk = globalData.markov;
+    
+    // Matrix
+    const tbl = document.createElement('table');
+    tbl.className = 'mk-table';
+    let html = '<tr><th></th>';
+    mk.states.forEach(s => { html += `<th style="color:#60a5fa;">${s}</th>`; });
+    html += '</tr>';
+    mk.matrix.forEach((row, i) => {
+        html += `<tr><td class="row-h">${mk.states[i]}</td>`;
+        row.forEach((v, j) => html += `<td class="${i===j?'diag':''}">${v.toFixed(4)}</td>`);
+        html += '</tr>';
+    });
+    tbl.innerHTML = html;
+    document.getElementById('matrix-container').appendChild(tbl);
+
+    // Graph
+    const svg = document.getElementById('mk-svg');
+    const ns = 'http://www.w3.org/2000/svg';
+    const w = 440, h = 280;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.innerHTML = '';
+    
+    const positions = [
+        { x: w/2, y: 35,  color: '#10b981', fill: 'rgba(16,185,129,0.15)' },  
+        { x: 70,  y: 200, color: '#3b82f6', fill: 'rgba(59,130,246,0.15)' }, 
+        { x: 370, y: 200, color: '#8b5cf6', fill: 'rgba(139,92,246,0.15)' }, 
+        { x: w/2, y: h-35,color: '#ec4899', fill: 'rgba(236,72,153,0.15)' }  
+    ];
+
+    const defs = document.createElementNS(ns, 'defs');
+    defs.innerHTML = '<marker id="mk-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker>';
+    svg.appendChild(defs);
+
+    const threshold = 0.15;
+    mk.matrix.forEach((row, i) => {
+        row.forEach((v, j) => {
+            if (v < threshold && i !== j) return;
+            const from = positions[i], to = positions[j];
+            if (i === j) {
+                const loop = document.createElementNS(ns, 'circle');
+                loop.setAttribute('cx', from.x + 28); loop.setAttribute('cy', from.y - 15);
+                loop.setAttribute('r', 18); loop.setAttribute('fill', 'none');
+                loop.setAttribute('stroke', '#64748b'); loop.setAttribute('stroke-width', '1.5');
+                svg.appendChild(loop);
+                
+                const lt = document.createElementNS(ns, 'text');
+                lt.setAttribute('x', from.x + 50); lt.setAttribute('y', from.y - 18);
+                lt.setAttribute('font-size', '11'); lt.setAttribute('font-weight', '600');
+                lt.setAttribute('fill', '#cbd5e1'); lt.textContent = v.toFixed(3);
+                svg.appendChild(lt);
+            } else {
+                const dx = to.x - from.x, dy = to.y - from.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                const pad = 34; // Node radius is 30
+                const x1 = from.x + (dx/dist)*pad, y1 = from.y + (dy/dist)*pad;
+                const x2 = to.x - (dx/dist)*pad, y2 = to.y - (dy/dist)*pad;
+                
+                const line = document.createElementNS(ns, 'line');
+                line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+                line.setAttribute('stroke', '#94a3b8'); line.setAttribute('stroke-width', '2');
+                line.setAttribute('marker-end', 'url(#mk-arrow)');
+                svg.appendChild(line);
+                
+                const mx = (from.x + to.x)/2, my = (from.y + to.y)/2 - 8;
+                
+                const br = document.createElementNS(ns, 'rect');
+                br.setAttribute('x', mx - 16); br.setAttribute('y', my - 12);
+                br.setAttribute('width', 32); br.setAttribute('height', 16);
+                br.setAttribute('fill', 'rgba(15,23,42,0.9)'); br.setAttribute('rx', 4);
+                svg.appendChild(br);
+
+                const lt = document.createElementNS(ns, 'text');
+                lt.setAttribute('x', mx); lt.setAttribute('y', my + 1);
+                lt.setAttribute('text-anchor', 'middle'); lt.setAttribute('font-size', '10');
+                lt.setAttribute('font-weight', '600'); lt.setAttribute('fill', '#cbd5e1');
+                lt.textContent = v.toFixed(2);
+                svg.appendChild(lt);
+            }
+        });
+    });
+
+    positions.forEach((pos, i) => {
+        const circ = document.createElementNS(ns, 'circle');
+        circ.setAttribute('cx', pos.x); circ.setAttribute('cy', pos.y);
+        circ.setAttribute('r', 30);
+        circ.setAttribute('fill', 'rgba(15,23,42,0.9)');
+        circ.setAttribute('stroke', pos.color); circ.setAttribute('stroke-width', '3');
+        svg.appendChild(circ);
+        const txt = document.createElementNS(ns, 'text');
+        txt.setAttribute('x', pos.x); txt.setAttribute('y', pos.y + 4);
+        txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('font-size', '11');
+        txt.setAttribute('font-weight', '700'); txt.setAttribute('fill', '#f8fafc');
+        txt.textContent = mk.states[i];
+        svg.appendChild(txt);
+    });
+
+    // Steady State
+    const steadyContainer = document.getElementById('steady-container');
+    const colors = ['#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+    mk.states.forEach((s, i) => {
+        const card = document.createElement('div');
+        card.className = 'steady-card';
+        const pct = (mk.steady_state[i] * 100).toFixed(1);
+        card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-weight:700;color:#e2e8f0;font-size:1.05rem;">${s}</span>
+                <span style="color:#34d399;font-weight:700;">π = ${mk.steady_state[i].toFixed(4)} <span style="color:#64748b;">(${pct}%)</span></span>
+            </div>
+            <div class="bar-wrap">
+                <div class="bar-fill" style="width:${pct}%;background:${colors[i]};"></div>
+            </div>
+        `;
+        steadyContainer.appendChild(card);
+    });
+
+    // Simulation
+    const simTbl = document.createElement('table');
+    simTbl.className = 'mk-table';
+    let sHtml = '<tr><th>Paso de Tiempo</th>';
+    mk.states.forEach(s => { sHtml += `<th style="color:#60a5fa;">${s}</th>`; });
+    sHtml += '</tr>';
+    mk.simulation.forEach(step => {
+        sHtml += `<tr><td style="font-weight:700;color:#cbd5e1;background:rgba(255,255,255,0.02);">${step.step}</td>`;
+        step.probs.forEach((p, j) => {
+            sHtml += `<td style="${j===0?'color:#34d399;font-weight:700;':''}">${p.toFixed(4)}</td>`;
+        });
+        sHtml += '</tr>';
+    });
+    simTbl.innerHTML = sHtml;
+    document.getElementById('sim-container').appendChild(simTbl);
+}
+
+/* ==========================================================================
+   TOGGLE UTILITY
+   ========================================================================== */
+function toggleMathBoard(boardId, toggleId) {
+    const board = document.getElementById(boardId);
+    const chk   = document.getElementById(toggleId);
+    if (chk.checked) {
+        board.classList.add('visible');
+        if (boardId === 'tree-board') {
+            const idx = parseInt(document.getElementById('selectWord').value);
+            if (idx >= 0) buildTreeMathBoard(globalData.top15_words[idx]);
+        } else if (boardId === 'bayes-board') {
+            buildBayesMathBoard();
+        } else if (boardId === 'markov-board') {
+            buildMarkovMathBoard();
+        }
+    } else {
+        board.classList.remove('visible');
+    }
+}
+
+function renderKatex(el) {
+    if (window.renderMathInElement) {
+        renderMathInElement(el, {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$',  right: '$',  display: false}
+            ],
+            throwOnError: false
+        });
+    }
+}
+
+/* ==========================================================================
+   MATH BOARD 1 — ÁRBOL: Regla de la Multiplicación
+   ========================================================================== */
+function buildTreeMathBoard(w) {
+    const board = document.getElementById('tree-board');
+    if (!board.classList.contains('visible')) return;
+
+    const total   = w.freq_total;
+    const iaTotal = w.freq_Gemini + w.freq_notebookLM + w.freq_GLM;
+    const pH   = parseFloat((w.freq_humano / total).toFixed(4));
+    const pIA  = parseFloat((iaTotal / total).toFixed(4));
+    const pGLM = parseFloat(((w.freq_GLM  / iaTotal) || 0).toFixed(4));
+    const pNB  = parseFloat(((w.freq_notebookLM / iaTotal) || 0).toFixed(4));
+    const pGem = parseFloat(((w.freq_Gemini / iaTotal) || 0).toFixed(4));
+
+    const jGLM  = parseFloat((pIA * pGLM).toFixed(4));
+    const jNB   = parseFloat((pIA * pNB).toFixed(4));
+    const jGem  = parseFloat((pIA * pGem).toFixed(4));
+    const sumAll = parseFloat((pH + jGLM + jNB + jGem).toFixed(4));
+
+    let html = `<div class="board-title">📐 Pizarra Matemática — Árbol de Probabilidad para "${w.palabra}"</div>`;
+
+    // Paso 1: Probabilidades marginales
+    html += `<div class="board-step">
+        <div class="board-step-title">Paso 1 — Probabilidades Marginales de Fuente (Nivel 1)</div>
+        <p>La probabilidad de que un token de "${w.palabra}" provenga de cada fuente
+        se obtiene dividiendo la frecuencia de esa fuente entre el total de apariciones de la palabra:</p>
+        $$P(\\text{Humano}) = \\frac{\\text{freq}_{\\text{Humano}}}{\\text{freq}_{\\text{total}}} = \\frac{${w.freq_humano}}{${total}} = ${pH}$$
+        $$P(\\text{IA}) = \\frac{\\text{freq}_{\\text{IA}}}{\\text{freq}_{\\text{total}}} = \\frac{${iaTotal}}{${total}} = ${pIA}$$
+        <div class="board-result">✓ Verificación (deben sumar 1): $P(\\text{H}) + P(\\text{IA}) = ${pH} + ${pIA} = ${(pH + pIA).toFixed(4)}$</div>
+    </div>`;
+
+    // Paso 2: Probabilidades condicionales
+    html += `<div class="board-step">
+        <div class="board-step-title">Paso 2 — Probabilidades Condicionales de Sub-fuente (Nivel 2)</div>
+        <p>Dado que el token proviene de IA, se subdivide entre las tres herramientas.  
+        Esto es la probabilidad condicional $P(\\text{herramienta} \\mid \\text{IA})$:</p>
+        $$P(\\text{ChatGLM} \\mid \\text{IA}) = \\frac{${w.freq_GLM}}{${iaTotal}} = ${pGLM}$$
+        $$P(\\text{NoteBookLM} \\mid \\text{IA}) = \\frac{${w.freq_notebookLM}}{${iaTotal}} = ${pNB}$$
+        $$P(\\text{Gemini} \\mid \\text{IA}) = \\frac{${w.freq_Gemini}}{${iaTotal}} = ${pGem}$$
+        <div class="board-result">✓ Verificación: $${pGLM} + ${pNB} + ${pGem} = ${(pGLM + pNB + pGem).toFixed(4)}$</div>
+    </div>`;
+
+    // Paso 3: Regla de la multiplicación
+    html += `<div class="board-step">
+        <div class="board-step-title">Paso 3 — Regla de la Multiplicación: Probabilidad Conjunta de cada Camino</div>
+        <p>La probabilidad de un <strong>camino completo</strong> (intersección de eventos) se obtiene 
+        multiplicando las probabilidades de cada rama recorrida:</p>
+        $$P(A \\cap B) = P(A) \\cdot P(B \\mid A)$$
+        <br>
+        $$\\boxed{P(\\text{Humano}) = ${pH}} \\quad \\text{(camino de 1 nivel — ya es hoja)}$$
+        $$\\boxed{P(\\text{IA} \\cap \\text{ChatGLM}) = P(\\text{IA}) \\times P(\\text{ChatGLM} \\mid \\text{IA}) = ${pIA} \\times ${pGLM} = ${jGLM}}$$
+        $$\\boxed{P(\\text{IA} \\cap \\text{NoteBookLM}) = ${pIA} \\times ${pNB} = ${jNB}}$$
+        $$\\boxed{P(\\text{IA} \\cap \\text{Gemini}) = ${pIA} \\times ${pGem} = ${jGem}}$$
+        <div class="board-result">✓ Suma total de probabilidades conjuntas: $${pH} + ${jGLM} + ${jNB} + ${jGem} = ${sumAll}$</div>
+    </div>`;
+
+    board.innerHTML = html;
+    renderKatex(board);
+}
+
+/* ==========================================================================
+   MATH BOARD 2 — RED BAYESIANA: Probabilidad Total + Teorema de Bayes
+   ========================================================================== */
+function buildBayesMathBoard() {
+    const board = document.getElementById('bayes-board');
+    if (!board.classList.contains('visible')) return;
+
+    const bnData   = globalData.bn_data;
+    const L0       = bnData.layers[0];
+    const L1       = bnData.layers[1];
+    const L2       = bnData.layers[2];
+    const pA_given    = L1.nodes[0].cpt.values;
+    const pAbar_given = L1.nodes[1].cpt.values;
+    const pIA_given   = L2.nodes[0].cpt.values;
+
+    // P(A) via total probability
+    const pA_total   = L0.nodes.reduce((s, n) => s + pA_given[n.id]    * n.marginal, 0);
+    const pAbar_total = 1 - pA_total;
+
+    // P(F1 | A) via Bayes
+    const pF1 = L0.nodes[0].marginal;
+    const pF1_given_A = (pA_given['F1'] * pF1) / pA_total;
+
+    // P(IA) full chain
+    let pIA_total = 0;
+    L0.nodes.forEach(n => {
+        pIA_total += pIA_given['A']    * pA_given[n.id]    * n.marginal;
+        pIA_total += pIA_given['Abar'] * pAbar_given[n.id] * n.marginal;
+    });
+
+    let html = `<div class="board-title">📐 Pizarra Matemática — Red Bayesiana: Probabilidad Total y Teorema de Bayes</div>`;
+
+    // Paso 1: Ley de Probabilidad Total
+    const termsA = L0.nodes.map(n => `P(A \\mid ${n.id}) \\cdot P(${n.id})`).join(' + ');
+    const subsA   = L0.nodes.map(n => `${pA_given[n.id].toFixed(4)} \\times ${n.marginal.toFixed(4)}`).join(' + ');
+    const numsA   = L0.nodes.map(n => (pA_given[n.id] * n.marginal).toFixed(4)).join(' + ');
+
+    html += `<div class="board-step">
+        <div class="board-step-title">Paso 1 — Ley de Probabilidad Total para P(A)</div>
+        <p>Para obtener la probabilidad marginal de que la palabra seleccionada esté en el Top 15 (<em>A</em>),
+        se marginalizan todas las fuentes posibles ponderando por su probabilidad de origen:</p>
+        $$P(A) = \\sum_{i=1}^{4} P(A \\mid F_i) \\cdot P(F_i)$$
+        $$P(A) = ${termsA}$$
+        $$P(A) = ${subsA}$$
+        $$P(A) = ${numsA}$$
+        $$\\boxed{P(A) = ${pA_total.toFixed(4)}}$$
+        <div class="board-result">✓  P(A) = ${pA_total.toFixed(4)} &nbsp;&nbsp;|&nbsp;&nbsp; P(Ā) = 1 − ${pA_total.toFixed(4)} = ${pAbar_total.toFixed(4)}</div>
+    </div>`;
+
+    // Paso 2: Teorema de Bayes P(F1|A)
+    const numBayes = pA_given['F1'] * pF1;
+    html += `<div class="board-step">
+        <div class="board-step-title">Paso 2 — Teorema de Bayes: P(Humano | A)</div>
+        <p>Dado que observamos la palabra (evidencia <em>A</em>), actualizamos la creencia:
+        ¿qué tan probable es que el texto sea de origen Humano ($F_1$)?</p>
+        $$P(F_i \\mid A) = \\frac{P(A \\mid F_i) \\cdot P(F_i)}{P(A)}$$
+        $$P(F_1 \\mid A) = \\frac{P(A \\mid F_1) \\cdot P(F_1)}{P(A)} = \\frac{${pA_given['F1'].toFixed(4)} \\times ${pF1.toFixed(4)}}{${pA_total.toFixed(4)}}$$
+        $$P(F_1 \\mid A) = \\frac{${numBayes.toFixed(4)}}{${pA_total.toFixed(4)}} = ${pF1_given_A.toFixed(4)}$$
+        <div class="board-result">P(Humano | A) = ${pF1_given_A.toFixed(4)} &nbsp;(${(pF1_given_A*100).toFixed(1)}%)</div>
+    </div>`;
+
+    // Paso 3: Enumeración completa para P(IA)
+    const chainRows = L0.nodes.map(n => {
+        const t1 = (pIA_given['A']    * pA_given[n.id]    * n.marginal);
+        const t2 = (pIA_given['Abar'] * pAbar_given[n.id] * n.marginal);
+        return `\\underbrace{${pIA_given['A'].toFixed(4)} \\cdot ${pA_given[n.id].toFixed(4)} \\cdot ${n.marginal.toFixed(4)}}_{${n.id}, A} + \\underbrace{${pIA_given['Abar'].toFixed(4)} \\cdot ${pAbar_given[n.id].toFixed(4)} \\cdot ${n.marginal.toFixed(4)}}_{${n.id}, \\bar{A}}`;
+    }).join(' + \\\\\n        ');
+
+    const chainNums = L0.nodes.map(n => {
+        const t = (pIA_given['A'] * pA_given[n.id] * n.marginal) + (pIA_given['Abar'] * pAbar_given[n.id] * n.marginal);
+        return t.toFixed(4);
+    }).join(' + ');
+
+    html += `<div class="board-step">
+        <div class="board-step-title">Paso 3 — Enumeración Completa: P(IA) a través de las 3 capas</div>
+        <p>Se marginaliza sobre todas las combinaciones de fuente y estado de frecuencia 
+        para obtener la probabilidad total de que un token sea de IA:</p>
+        $$P(IA) = \\sum_{F_i} \\sum_{e \\in \\{A, \\bar{A}\\}} P(IA \\mid e) \\cdot P(e \\mid F_i) \\cdot P(F_i)$$
+        $$P(IA) = ${chainNums}$$
+        $$\\boxed{P(IA) = ${pIA_total.toFixed(4)}}$$
+        <div class="board-result">P(IA) = ${pIA_total.toFixed(4)} &nbsp;(${(pIA_total*100).toFixed(1)}%) &nbsp;&nbsp;|&nbsp;&nbsp; P(Humano) = ${(1-pIA_total).toFixed(4)}</div>
+    </div>`;
+
+    board.innerHTML = html;
+    renderKatex(board);
+}
+
+/* ==========================================================================
+   MATH BOARD 3 — MARKOV: Multiplicación Matricial v · P
+   ========================================================================== */
+function buildMarkovMathBoard() {
+    const board = document.getElementById('markov-board');
+    if (!board.classList.contains('visible') || !globalData) return;
+
+    const mk = globalData.markov;
+    const P  = mk.matrix;
+    const S  = mk.states;
+    const v0 = mk.simulation[0].probs;
+    const v1 = mk.simulation[1].probs;
+    const ss = mk.steady_state;
+    const n  = S.length;
+
+    let html = `<div class="board-title">📐 Pizarra Matemática — Cadenas de Markov: Multiplicación Matricial y Distribución Estacionaria</div>`;
+
+    // Paso 1: Vector inicial y Matriz P
+    const vec0Str = v0.map(v => v.toFixed(1)).join(' & ');
+    const matRowsPmatrix = P.map(row => row.map(v => v.toFixed(4)).join(' & ')).join(' \\\\ ');
+
+    html += `<div class="board-step">
+        <div class="board-step-title">Paso 1 — Vector de Estado Inicial y Matriz de Transición P</div>
+        <p>El sistema comienza en el estado [1, 0, 0, 0] — 100% en Humano.
+        La matriz <strong>P</strong> contiene $P_{ij} = P(X_{t+1} = j \\mid X_t = i)$,
+        la probabilidad de pasar del estado $i$ al estado $j$. Cada fila suma 1.</p>
+        $$\\vec{v}^{(0)} = \\begin{pmatrix} ${vec0Str} \\end{pmatrix}$$
+        $$P = \\begin{pmatrix} ${matRowsPmatrix} \\end{pmatrix}$$
+    </div>`;
+
+    // Paso 2: v^(1) = v^(0) · P (desglose por columna)
+    const colDetails = S.map((sj, j) => {
+        const terms = S.map((si, i) =>
+            `v^{(0)}_{${i+1}} \\cdot P_{${i+1}${j+1}}`
+        ).join(' + ');
+        const nums  = v0.map((vi, i) =>
+            `${vi.toFixed(1)} \\times ${P[i][j].toFixed(4)}`
+        ).join(' + ');
+        const sumParts = v0.map((vi, i) => vi * P[i][j]).reduce((a,b)=>a+b,0).toFixed(4);
+        return `$$v^{(1)}_{${j+1}} \\; [\\text{${sj}}] = ${terms} = ${nums} = \\mathbf{${v1[j].toFixed(4)}}$$`;
+    }).join('\n');
+
+    const vec1Str = v1.map(v => v.toFixed(4)).join(' & ');
+
+    html += `<div class="board-step">
+        <div class="board-step-title">Paso 2 — Multiplicación v⁽⁰⁾ · P → v⁽¹⁾  (desglose elemento a elemento)</div>
+        <p>El nuevo vector de estado se obtiene multiplicando el vector fila por la matriz P.
+        Cada nuevo componente $j$ es la suma ponderada de todas las transiciones <em>hacia</em> $j$:</p>
+        $$v^{(t+1)}_j = \\sum_{i=1}^{n} v^{(t)}_i \\cdot P_{ij}$$
+        ${colDetails}
+        $$\\vec{v}^{(1)} = \\begin{pmatrix} ${vec1Str} \\end{pmatrix}$$
+    </div>`;
+
+    // Paso 3: Distribución estacionaria
+    const piStr = ss.map(v => v.toFixed(4)).join(' & ');
+    const piEqs = S.map((s, i) => `\\pi_{\\text{${s}}} = ${ss[i].toFixed(4)} \\; (${(ss[i]*100).toFixed(1)}\\%)`).join(', \\quad ');
+    const piSum = ss.reduce((a,b)=>a+b,0).toFixed(4);
+
+    html += `<div class="board-step">
+        <div class="board-step-title">Paso 3 — Distribución Estacionaria π (convergencia tras 50 iteraciones)</div>
+        <p>La distribución estacionaria $\\pi$ es aquella que se mantiene invariante al multiplicar por P.
+        Satisface el sistema de ecuaciones de balance:</p>
+        $$\\pi \\cdot P = \\pi \\qquad \\text{sujeto a} \\qquad \\sum_{i=1}^{4} \\pi_i = 1$$
+        $$\\pi = \\begin{pmatrix} ${piStr} \\end{pmatrix}$$
+        $$${piEqs}$$
+        <div class="board-result">✓ Suma de distribución estacionaria: $\\sum \\pi_i = ${piSum}$</div>
+    </div>`;
+
+    board.innerHTML = html;
+    renderKatex(board);
+}
+
+window.onload = initDashboard;
+</script>
+</body>
+</html>

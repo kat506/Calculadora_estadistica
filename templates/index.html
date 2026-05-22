@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statsys PRO — Motor Estadístico</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+
+<div class="page-wrap">
+    <nav class="nav-bar">
+        <a href="/" class="active">🔢 Calculadora Estadística</a>
+        <a href="/dashboard">📊 Análisis de Corpus (Árboles, Bayes, Markov)</a>
+        <a href="/contingencia">📋 Tabla de Contingencia</a>
+    </nav>
+
+    <header>
+        <div class="logo-badge">
+            <span class="logo-dot"></span>
+            Motor Estadístico · v2.0
+        </div>
+        <h1><span class="sigma">Σ</span>statsys PRO</h1>
+        <p>Análisis estadístico completo con procedimientos paso a paso</p>
+    </header>
+
+    <div class="main-grid">
+        <aside class="sidebar-sticky">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="icon" style="background:#7c6af720;color:var(--accent)">⚙</div>
+                    Configuración
+                </div>
+                <div class="panel-body">
+                    <form id="form-datos">
+
+                        <div class="form-group">
+                            <label class="field-label">① Datos manuales</label>
+                            <textarea name="datos_manuales" placeholder="Ej: 12.5, 14, 18.2, 10, 22, 9.8"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="field-label">② O subir Excel (.xlsx)</label>
+                            <input class="form-control" type="file" name="archivo_excel" accept=".xlsx, .xls">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="field-label">③ Tipo de conjunto</label>
+                            <select name="tipo_datos" class="form-select" style="background-color: var(--surface2); color: var(--text); border-color: var(--border);">
+                                <option value="muestra">Muestra — divisor n−1</option>
+                                <option value="poblacion">Población — divisor n</option>
+                            </select>
+                        </div>
+
+                        <hr class="divider">
+
+                        <div class="form-group">
+                            <label class="field-label">④ Muestreo estadístico</label>
+
+                            <label class="toggle-row" id="toggle-row-sampling">
+                                <div>
+                                    <div class="toggle-label">Extraer muestra</div>
+                                    <div class="toggle-sub">Elige técnica y tamaño</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="aplicar_muestreo" name="aplicar_muestreo">
+                                    <span class="switch-track"></span>
+                                    <span class="switch-thumb"></span>
+                                </label>
+                            </label>
+
+                            <div class="sampling-box" id="opciones_muestreo">
+                                <div class="form-group" style="margin-bottom:12px;">
+                                    <label class="field-label">Técnica</label>
+                                    <select name="tipo_muestreo" id="tipo_muestreo" class="form-select" style="background-color: var(--surface); color: var(--text); border-color: var(--border); font-size: 0.85rem;">
+                                        <option value="aleatorio">Aleatorio simple</option>
+                                        <option value="sistematico">Sistemático (saltos k)</option>
+                                        <option value="estratificado">Estratificado</option>
+                                        <option value="conglomerados">Conglomerados</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom:12px;">
+                                    <label class="field-label">Tamaño de muestra (n)</label>
+                                    <input type="number" class="form-control" name="tamano_muestra" value="10" min="1" style="background-color: var(--surface); color: var(--text); border-color: var(--border);">
+                                </div>
+                                <div id="div_num_grupos" style="display:none;">
+                                    <label class="field-label" style="color:var(--accent3);">Estratos / Conglomerados</label>
+                                    <input type="number" class="form-control" name="num_grupos" value="4" min="1" style="background-color: var(--surface); color: var(--text); border-color: var(--border);">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="divider">
+
+                        <div class="form-group">
+                            <label class="field-label" style="margin-bottom:10px;">⑤ Cálculos a realizar</label>
+                            <div class="check-grid">
+                                <label class="check-item checked" id="chk-tendencia">
+                                    <input type="checkbox" name="opciones" value="tendencia" checked>
+                                    <span class="check-icon">✓</span>
+                                    Tendencia
+                                </label>
+                                <label class="check-item checked" id="chk-dispersion">
+                                    <input type="checkbox" name="opciones" value="dispersion" checked>
+                                    <span class="check-icon">✓</span>
+                                    Dispersión
+                                </label>
+                                <label class="check-item checked" id="chk-posicion">
+                                    <input type="checkbox" name="opciones" value="posicion" checked>
+                                    <span class="check-icon">✓</span>
+                                    Posición
+                                </label>
+                                <label class="check-item checked" id="chk-probabilidad">
+                                    <input type="checkbox" name="opciones" value="probabilidad" checked>
+                                    <span class="check-icon">✓</span>
+                                    Probabilidad
+                                </label>
+                                <label class="check-item checked" id="chk-especiales">
+                                    <input type="checkbox" name="opciones" value="especiales" checked>
+                                    <span class="check-icon">✓</span>
+                                    Medias Esp.
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-submit">Ejecutar Análisis →</button>
+
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <main>
+            <div id="loading">
+                <div class="spinner"></div>
+                <span class="loading-text">Procesando algoritmos...</span>
+            </div>
+
+            <div id="resultados-container">
+                <div class="alert-sampling" id="alerta-muestreo"></div>
+
+                <div class="summary-strip">
+                    <div class="summary-card"><div class="s-label">n datos</div><div class="s-value" id="res-n">—</div></div>
+                    <div class="summary-card"><div class="s-label">Mínimo</div><div class="s-value" id="res-min">—</div></div>
+                    <div class="summary-card"><div class="s-label">Máximo</div><div class="s-value" id="res-max">—</div></div>
+                    <div class="summary-card"><div class="s-label">Sumatoria</div><div class="s-value" id="res-suma">—</div></div>
+                </div>
+
+                <div id="matematicas-dinamicas"></div>
+
+                <div class="chart-wrap">
+                    <div class="panel-header">
+                        <div class="icon" style="background:#7c6af720;color:var(--accent)">▦</div>
+                        Distribución de Frecuencias
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="miGrafico"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="modal fade" id="modalPosicion" tabindex="-1" aria-labelledby="modalPosicionLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content" style="background: var(--surface); color: var(--text); border: 1px solid var(--border);">
+            <div class="modal-header" style="border-bottom: 1px solid var(--border);">
+                <h5 class="modal-title" id="modalPosicionLabel" style="color: var(--accent2); font-weight: 600; font-family: 'DM Serif Display', serif; letter-spacing: 1px;">Desglose de Posición</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="padding: 25px;">
+                
+                <div class="math-proc mb-4" id="katex-formulas-posicion" style="border-left: 3px solid var(--accent2);"></div>
+                
+                <div class="row">
+                    <div class="col-md-5">
+                        <h6 style="color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">Deciles ($D_k$)</h6>
+                        <div class="freq-table-wrap mb-4">
+                            <table>
+                                <thead><tr><th>Decil</th><th>Posición</th><th>Valor</th></tr></thead>
+                                <tbody id="tbody-deciles"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-7">
+                        <h6 style="color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">Percentiles ($P_k$)</h6>
+                        <div class="freq-table-wrap">
+                            <table>
+                                <thead><tr><th>Percentil</th><th>Posición</th><th>Valor</th></tr></thead>
+                                <tbody id="tbody-percentiles"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let chartInstance = null;
+
+const samplingToggle = document.getElementById('aplicar_muestreo');
+const samplingBox    = document.getElementById('opciones_muestreo');
+const toggleRow      = document.getElementById('toggle-row-sampling');
+
+samplingToggle.addEventListener('change', function () {
+    if (this.checked) {
+        samplingBox.classList.add('visible');
+        toggleRow.classList.add('active');
+    } else {
+        samplingBox.classList.remove('visible');
+        toggleRow.classList.remove('active');
+    }
+});
+
+document.getElementById('tipo_muestreo').addEventListener('change', function () {
+    const show = this.value === 'estratificado' || this.value === 'conglomerados';
+    document.getElementById('div_num_grupos').style.display = show ? 'block' : 'none';
+});
+
+document.querySelectorAll('.check-item').forEach(label => {
+    const input = label.querySelector('input');
+    const icon  = label.querySelector('.check-icon');
+
+    label.addEventListener('click', () => {
+        input.checked = !input.checked;
+        label.classList.toggle('checked', input.checked);
+        icon.textContent = input.checked ? '✓' : '';
+    });
+});
+
+document.getElementById('form-datos').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    document.getElementById('loading').style.display = 'flex';
+    document.getElementById('resultados-container').style.display = 'none';
+    document.getElementById('alerta-muestreo').style.display = 'none';
+
+    const formData = new FormData(e.target);
+
+    try {
+        const response = await fetch('/calcular', { method: 'POST', body: formData });
+        const data     = await response.json();
+
+        document.getElementById('loading').style.display = 'none';
+
+        if (data.error) { alert(data.error); return; }
+
+        if (data.resumen.info_muestreo) {
+            const alerta = document.getElementById('alerta-muestreo');
+            alerta.innerHTML = `<strong>✓ Muestreo aplicado:</strong> ${data.resumen.info_muestreo}.`;
+            alerta.style.display = 'block';
+        }
+
+        document.getElementById('res-n').innerText    = data.resumen.n;
+        document.getElementById('res-min').innerText  = data.resumen.min;
+        document.getElementById('res-max').innerText  = data.resumen.max;
+        document.getElementById('res-suma').innerText = data.resumen.suma;
+
+        const mathContainer = document.getElementById('matematicas-dinamicas');
+        mathContainer.innerHTML = '';
+
+        const sectionMeta = {
+            tendencia:  { title: 'Tendencia Central',       color: '#7c6af7' },
+            dispersion: { title: 'Dispersión',              color: '#f5a623' },
+            posicion:   { title: 'Posición (Cuartiles)',    color: '#4fc9a4' },
+            especiales: { title: 'Medias Especiales',       color: '#e84393' } 
+        };
+
+        ['tendencia', 'dispersion', 'posicion', 'especiales'].forEach(key => {
+            if (!data[key]) return;
+            const meta = sectionMeta[key];
+
+            let html = `
+            <div class="result-section">
+                <div class="result-section-header" style="--accent:${meta.color}">
+                    ${meta.title}
+                </div>`;
+
+            for (const [nombre, detalles] of Object.entries(data[key])) {
+                const safeId = `k-${key}-${nombre.replace(/[^a-zA-Z0-9]/g, '')}`;
+                html += `
+                <div class="result-item">
+                    <div class="result-name">${nombre}</div>
+                    <div class="result-value">${detalles.resultado}</div>
+                    <div class="math-proc" id="${safeId}"></div>
+                </div>`;
+            }
+
+            // Inyectamos el Botón del Modal justo al final de la sección de Posición
+            if (key === 'posicion' && data.posicion_extendida) {
+                html += `<div style="padding: 0 20px 20px 20px;">
+                            <button type="button" class="btn-submit" style="background: linear-gradient(135deg, var(--accent2), #2a9d8f); padding: 10px;" data-bs-toggle="modal" data-bs-target="#modalPosicion">
+                                📊 Ver todos los Deciles y Percentiles
+                            </button>
+                         </div>`;
+            }
+
+            html += `</div>`;
+            mathContainer.innerHTML += html;
+
+            for (const [nombre, detalles] of Object.entries(data[key])) {
+                const safeId = `k-${key}-${nombre.replace(/[^a-zA-Z0-9]/g, '')}`;
+                const el = document.getElementById(safeId);
+                if (el) katex.render(detalles.procedimiento, el, { throwOnError: false, displayMode: true });
+            }
+        });
+
+        // Llenar datos de la Ventana Modal
+        if (data.posicion_extendida) {
+            const n_calc = data.posicion_extendida.n_calc;
+            const formulas = `\\begin{aligned} \\text{Fórmula Deciles: } D_k &= \\frac{k \\cdot ${n_calc}}{10} \\\\[10pt] \\text{Fórmula Percentiles: } P_k &= \\frac{k \\cdot ${n_calc}}{100} \\end{aligned}`;
+            
+            // Usamos setTimeout para asegurar que el Modal ya existe en el DOM antes de renderizar matemáticas
+            setTimeout(() => {
+                katex.render(formulas, document.getElementById('katex-formulas-posicion'), { throwOnError: false, displayMode: true });
+            }, 100);
+
+            let decHtml = '';
+            data.posicion_extendida.deciles.forEach(d => {
+                decHtml += `<tr><td class="td-val">D<sub>${d.k}</sub></td><td>${d.pos}</td><td style="color: var(--accent2); font-weight: 600; font-family: 'DM Mono', monospace;">${d.val}</td></tr>`;
+            });
+            document.getElementById('tbody-deciles').innerHTML = decHtml;
+
+            let percHtml = '';
+            data.posicion_extendida.percentiles.forEach(p => {
+                percHtml += `<tr><td class="td-val">P<sub>${p.k}</sub></td><td>${p.pos}</td><td style="color: var(--accent2); font-weight: 600; font-family: 'DM Mono', monospace;">${p.val}</td></tr>`;
+            });
+            document.getElementById('tbody-percentiles').innerHTML = percHtml;
+        }
+
+        if (data.probabilidad_tabla) {
+            let html = `
+            <div class="result-section">
+                <div class="result-section-header" style="--accent:#f06e6e">Tabla de Probabilidades</div>
+                <div class="result-item freq-table-wrap">
+                <table>
+                    <thead><tr><th>Valor xᵢ</th><th>Frecuencia fᵢ</th><th>Probabilidad P(xᵢ)</th><th>Porcentaje</th></tr></thead>
+                    <tbody>`;
+            data.probabilidad_tabla.forEach(row => {
+                html += `<tr><td class="td-val">${row.valor}</td><td>${row.fi}</td><td class="td-prob">${row.probabilidad}</td><td><span class="pct-badge">${row.porcentaje}</span></td></tr>`;
+            });
+            html += `</tbody></table></div></div>`;
+            mathContainer.innerHTML += html;
+        }
+
+        document.getElementById('resultados-container').style.display = 'block';
+
+        const ctx = document.getElementById('miGrafico').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.graficos.etiquetas,
+                datasets: [{
+                    label: 'Frecuencia Absoluta (fᵢ)',
+                    data: data.graficos.frecuencias,
+                    backgroundColor: 'rgba(124,106,247,0.55)',
+                    borderColor:     'rgba(124,106,247,1)',
+                    borderWidth: 1.5,
+                    borderRadius: 4,
+                    barPercentage: 1.0,
+                    categoryPercentage: 1.0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { labels: { color: '#7a7d8c', font: { family: 'Outfit', size: 12 } } } },
+                scales: {
+                    x: { ticks: { color: '#7a7d8c', maxRotation: 45, font: { family: 'DM Mono', size: 11 } }, grid: { color: '#2a2d38' } },
+                    y: { beginAtZero: true, ticks: { color: '#7a7d8c', stepSize: 1, font: { family: 'DM Mono', size: 11 } }, grid: { color: '#2a2d38' } }
+                }
+            }
+        });
+
+    } catch (err) {
+        document.getElementById('loading').style.display = 'none';
+        alert('Error de comunicación con el servidor.');
+        console.error(err);
+    }
+});
+</script>
+</body>
+</html>

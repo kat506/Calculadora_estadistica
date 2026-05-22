@@ -1,0 +1,224 @@
+{
+  "Amistad y lealtad - NoteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1051,
+    "tokens_limpios_filtrados": 547,
+    "tokens_unicos": 455
+  },
+  "amistad_y_lealtad_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1252,
+    "tokens_limpios_filtrados": 606,
+    "tokens_unicos": 407
+  },
+  "Don Quijote (pags 1-48).txt": {
+    "fuente": "humano",
+    "tokens_totales_originales": 10243,
+    "tokens_limpios_filtrados": 5484,
+    "tokens_unicos": 2847
+  },
+  "Dulcinea Amor platonico o ficcion - NoteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1176,
+    "tokens_limpios_filtrados": 629,
+    "tokens_unicos": 507
+  },
+  "dulcinea_amor_platonico_o_ficcion_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1197,
+    "tokens_limpios_filtrados": 591,
+    "tokens_unicos": 394
+  },
+  "El fin de la caballeria - NoteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1066,
+    "tokens_limpios_filtrados": 552,
+    "tokens_unicos": 436
+  },
+  "El viaje como transformacion - noteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1044,
+    "tokens_limpios_filtrados": 540,
+    "tokens_unicos": 453
+  },
+  "el_fin_de_la_caballeria_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1115,
+    "tokens_limpios_filtrados": 558,
+    "tokens_unicos": 422
+  },
+  "el_viaje_como_transformacion_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1150,
+    "tokens_limpios_filtrados": 527,
+    "tokens_unicos": 369
+  },
+  "ensayo_don_quijote_amistad_lealtad-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 1005,
+    "tokens_limpios_filtrados": 498,
+    "tokens_unicos": 395
+  },
+  "ensayo_don_quijote_dulcinea_amor_ficcion-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 921,
+    "tokens_limpios_filtrados": 464,
+    "tokens_unicos": 364
+  },
+  "ensayo_don_quijote_el_fin_de_la_caballeria-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 917,
+    "tokens_limpios_filtrados": 453,
+    "tokens_unicos": 358
+  },
+  "ensayo_don_quijote_el_viaje_como_transformacion-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 994,
+    "tokens_limpios_filtrados": 506,
+    "tokens_unicos": 414
+  },
+  "ensayo_don_quijote_honor_reputacion-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 950,
+    "tokens_limpios_filtrados": 474,
+    "tokens_unicos": 378
+  },
+  "ensayo_don_quijote_idealismo_pragmatismo-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 929,
+    "tokens_limpios_filtrados": 488,
+    "tokens_unicos": 407
+  },
+  "ensayo_don_quijote_justicia_personal_ley-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 904,
+    "tokens_limpios_filtrados": 474,
+    "tokens_unicos": 378
+  },
+  "ensayo_don_quijote_libertad_servidumbre-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 943,
+    "tokens_limpios_filtrados": 474,
+    "tokens_unicos": 380
+  },
+  "ensayo_don_quijote_locura_cordura-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 825,
+    "tokens_limpios_filtrados": 424,
+    "tokens_unicos": 351
+  },
+  "ensayo_don_quijote_metaficcion_critica-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 912,
+    "tokens_limpios_filtrados": 458,
+    "tokens_unicos": 374
+  },
+  "ensayo_don_quijote_mujeres_autonomia-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 974,
+    "tokens_limpios_filtrados": 500,
+    "tokens_unicos": 396
+  },
+  "ensayo_don_quijote_realidad_ficcion-gemini.txt": {
+    "fuente": "Gemini",
+    "tokens_totales_originales": 932,
+    "tokens_limpios_filtrados": 474,
+    "tokens_unicos": 385
+  },
+  "Honor y reputacion - NoteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1049,
+    "tokens_limpios_filtrados": 539,
+    "tokens_unicos": 427
+  },
+  "honor_y_reputacion_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1277,
+    "tokens_limpios_filtrados": 594,
+    "tokens_unicos": 407
+  },
+  "Idealismo vs pragmatismo - NoteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1122,
+    "tokens_limpios_filtrados": 594,
+    "tokens_unicos": 471
+  },
+  "idealismo_vs_pragmatismo_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1297,
+    "tokens_limpios_filtrados": 664,
+    "tokens_unicos": 510
+  },
+  "Justicia Personal vs Ley Institucional - NoteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 891,
+    "tokens_limpios_filtrados": 471,
+    "tokens_unicos": 384
+  },
+  "justicia_personal_vs_ley_institucional_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1211,
+    "tokens_limpios_filtrados": 610,
+    "tokens_unicos": 444
+  },
+  "Libertad y servidumbre - NoteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1042,
+    "tokens_limpios_filtrados": 547,
+    "tokens_unicos": 443
+  },
+  "libertad_y_servidumbre_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1331,
+    "tokens_limpios_filtrados": 626,
+    "tokens_unicos": 396
+  },
+  "Locura vs Cordura - NotebookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1183,
+    "tokens_limpios_filtrados": 633,
+    "tokens_unicos": 491
+  },
+  "locura_vs_cordura_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 965,
+    "tokens_limpios_filtrados": 480,
+    "tokens_unicos": 354
+  },
+  "Metaficcion y critica literaria - NoteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1136,
+    "tokens_limpios_filtrados": 612,
+    "tokens_unicos": 479
+  },
+  "metaficcion_y_critica_literaria_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1288,
+    "tokens_limpios_filtrados": 603,
+    "tokens_unicos": 414
+  },
+  "Mujeres y autonomia femenina - NoteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1097,
+    "tokens_limpios_filtrados": 583,
+    "tokens_unicos": 473
+  },
+  "mujeres_y_autonomia_femenina_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1201,
+    "tokens_limpios_filtrados": 594,
+    "tokens_unicos": 413
+  },
+  "Realidad vs Ficcion - NoteBookLM.txt": {
+    "fuente": "notebookLM",
+    "tokens_totales_originales": 1089,
+    "tokens_limpios_filtrados": 580,
+    "tokens_unicos": 480
+  },
+  "realidad_vs_ficcion_tema12_ia_gml.txt": {
+    "fuente": "GLM",
+    "tokens_totales_originales": 1111,
+    "tokens_limpios_filtrados": 547,
+    "tokens_unicos": 384
+  }
+}
